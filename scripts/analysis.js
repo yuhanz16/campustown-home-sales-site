@@ -160,7 +160,8 @@
 
   function plot(id, traces, layout) {
     return window.Plotly.newPlot(id, traces, layout, {
-      responsive: true, displaylogo: false, modeBarButtonsToRemove: ["lasso2d", "select2d"]
+      responsive: true, displayModeBar: false, displaylogo: false,
+      modeBarButtonsToRemove: ["lasso2d", "select2d"]
     });
   }
 
@@ -347,8 +348,8 @@
         x: ["All rows", "Valid prices only"], y: [city.rankAll, city.rankValid],
         line: { color: lineColor, width: city.rankChange ? 3 : 1.5 },
         marker: { color: lineColor, size: city.rankChange ? 9 : 7 },
-        text: [cityLabel, cityLabel],
-        textposition: ["middle right", "middle left"],
+        text: city.rankChange ? [cityLabel, cityLabel] : ["", ""],
+        textposition: ["middle left", "middle right"],
         textfont: { color: city.rankChange ? accent[document.documentElement.dataset.theme] : theme.muted, size: city.rankChange ? 10 : 8 },
         cliponaxis: false,
         customdata: [[city.label, city.allMean, city.rankAll], [city.label, city.validMean, city.rankValid]],
@@ -382,18 +383,33 @@
       }).join("; ") + ".");
     var theme = themeColors();
     var labels = data.q4.map(function (area) { return campusChartLabel(area.label); });
-    return plot("q4-chart", [{
+    var negativeAreas = data.q4.filter(function (area) { return area.change < 0; });
+    var traces = [{
       type: "bar", orientation: "h", y: labels,
       x: data.q4.map(function (area) { return area.change; }),
       marker: { color: data.q4.map(function (area) {
         if (isTie(area.change, winner.change)) { return accent[document.documentElement.dataset.theme]; }
         return area.change < 0 ? negative[document.documentElement.dataset.theme] : theme.bar;
       }) },
-      text: data.q4.map(function (area) { return (area.change > 0 ? "+" : "") + percentText(area.change); }),
+      text: data.q4.map(function (area) {
+        return area.change > 0 ? "+" + percentText(area.change) : "";
+      }),
       textposition: "outside", cliponaxis: false,
-      customdata: data.q4.map(function (area) { return [area.label, area.med2024, area.med2025]; }),
-      hovertemplate: "%{customdata[0]}<br>Change: %{text}<br>2024 median: %{customdata[1]:$,.0f}<br>2025 median: %{customdata[2]:$,.0f}<extra></extra>"
-    }], Object.assign(layoutBase(570, { l: isCompactScreen() ? 105 : 220, r: 90, t: 12, b: 55 }), {
+      customdata: data.q4.map(function (area) { return [area.label, area.med2024, area.med2025, area.change]; }),
+      hovertemplate: "%{customdata[0]}<br>Change: %{customdata[3]:.1f}%<br>2024 median: %{customdata[1]:$,.0f}<br>2025 median: %{customdata[2]:$,.0f}<extra></extra>"
+    }];
+    if (negativeAreas.length) {
+      traces.push({
+        type: "scatter", mode: "text",
+        x: negativeAreas.map(function () { return 0; }),
+        y: negativeAreas.map(function (area) { return campusChartLabel(area.label); }),
+        text: negativeAreas.map(function (area) { return percentText(area.change); }),
+        textposition: "middle right",
+        textfont: { color: negative[document.documentElement.dataset.theme], size: 12 },
+        hoverinfo: "skip", showlegend: false, cliponaxis: false
+      });
+    }
+    return plot("q4-chart", traces, Object.assign(layoutBase(570, { l: isCompactScreen() ? 105 : 220, r: 90, t: 12, b: 55 }), {
       showlegend: false,
       xaxis: { title: "Change in median sale price", ticksuffix: "%", zeroline: true, zerolinewidth: 2, zerolinecolor: theme.muted, gridcolor: theme.grid },
       yaxis: { categoryorder: "array", categoryarray: labels.slice().reverse(), automargin: true }
