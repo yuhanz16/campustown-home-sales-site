@@ -15,7 +15,21 @@
   });
   var number = new Intl.NumberFormat("en-US");
   var oneDecimal = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+  var twoDecimals = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 2 });
   var status = document.getElementById("status");
+  var campusShortNames = {
+    "Purdue University": "Purdue",
+    "The Pennsylvania State University": "Penn State",
+    "The University of Iowa": "Iowa",
+    "The University of North Carolina at Chapel Hill": "UNC Chapel Hill",
+    "University of California, Davis": "UC Davis",
+    "University of Florida": "Florida",
+    "University of Georgia": "Georgia",
+    "University of Illinois Urbana-Champaign": "Illinois",
+    "University of Michigan": "Michigan",
+    "University of Virginia": "Virginia",
+    "University of Wisconsin-Madison": "Wisconsin"
+  };
 
   function parseCsv(text) {
     var records = [];
@@ -112,6 +126,14 @@
 
   function moneyText(value) { return money.format(Math.round(value)); }
   function percentText(value) { return oneDecimal.format(value) + "%"; }
+  function percentTextTwoDecimals(value) { return twoDecimals.format(value) + "%"; }
+  function isCompactScreen() { return window.innerWidth <= 560; }
+  function cityChartLabel(label) {
+    return isCompactScreen() ? label.replace(/, [A-Z]{2}$/, "") : label;
+  }
+  function campusChartLabel(label) {
+    return isCompactScreen() ? campusShortNames[label] || label : label;
+  }
 
   function setAnswer(id, text) {
     document.getElementById(id).textContent = text;
@@ -243,7 +265,7 @@
       moneyText(champion.validMedian) + ". The chart shows all " + number.format(data.q1.length) +
       " cities, using valid prices only.");
     var theme = themeColors();
-    var labels = data.q1.map(function (city) { return city.label; });
+    var labels = data.q1.map(function (city) { return cityChartLabel(city.label); });
     return plot("q1-chart", [{
       type: "bar",
       orientation: "h",
@@ -253,9 +275,9 @@
       text: data.q1.map(function (city) { return moneyText(city.validMedian); }),
       textposition: "outside",
       cliponaxis: false,
-      customdata: data.q1.map(function (city) { return [city.validPrices.length]; }),
-      hovertemplate: "%{y}<br>Median: %{text}<br>Valid-price sales: %{customdata[0]:,}<extra></extra>"
-    }], Object.assign(layoutBase(600, { l: 180, r: 110, t: 12, b: 45 }), {
+      customdata: data.q1.map(function (city) { return [city.label, city.validPrices.length]; }),
+      hovertemplate: "%{customdata[0]}<br>Median: %{text}<br>Valid-price sales: %{customdata[1]:,}<extra></extra>"
+    }], Object.assign(layoutBase(600, { l: isCompactScreen() ? 105 : 180, r: 90, t: 12, b: 45 }), {
       showlegend: false,
       xaxis: { title: "Median sale price", tickprefix: "$", tickformat: "~s", gridcolor: theme.grid, zerolinecolor: theme.grid, range: [0, champion.validMedian * 1.2] },
       yaxis: { categoryorder: "array", categoryarray: labels.slice().reverse(), automargin: true }
@@ -265,17 +287,24 @@
   function renderQ2(data) {
     var winner = data.q2[0];
     var leaders = data.q2.filter(function (city) { return isTie(city.gap, winner.gap); });
+    var highSales = winner.rows.filter(function (row) {
+      return numeric(row.sale_price) > MAX_VALID_PRICE;
+    }).sort(function (a, b) { return numeric(b.sale_price) - numeric(a.sale_price); });
+    var saleDetails = highSales.map(function (row) {
+      return moneyText(numeric(row.sale_price)) + " at " + row.address_street + " (" +
+        (row.sale_date || "date not recorded") + ")";
+    }).join("; ");
     setAnswer("q2-answer", leaders.map(function (city) { return city.label; }).join(", ") +
       (leaders.length > 1 ? " tie for the largest mean-over-median gap: mean " : " has the largest mean-over-median gap: mean ") +
       moneyText(winner.allMean) + " versus median " + moneyText(winner.allMedian) +
-      " (" + percentText(winner.gap * 100) + "). The gap is driven by four sales above $5 million, including " +
-      "$81,510,000 at 138 Wilkerson St (Jan. 2, 2024), $9,937,500 at 165 Garnet Ridge Dr (July 1, 2024), " +
-      "$7,400,000 at 2415 S Lumpkin St (Apr. 30, 2025), and $5,800,000 at 1070 S Milledge Ave (Sep. 26, 2025).");
+      " (" + percentText(winner.gap * 100) + "). Sales in " + winner.label +
+      " above $5,000,000: " + (saleDetails || "none") + ".");
     var theme = themeColors();
-    var labels = data.q2.map(function (city) { return city.label; });
+    var labels = data.q2.map(function (city) { return cityChartLabel(city.label); });
     var segments = data.q2.map(function (city) {
       return {
-        type: "scatter", mode: "lines", x: [city.allMedian, city.allMean], y: [city.label, city.label],
+        type: "scatter", mode: "lines", x: [city.allMedian, city.allMean],
+        y: [cityChartLabel(city.label), cityChartLabel(city.label)],
         line: { color: isTie(city.gap, winner.gap) ? accent[document.documentElement.dataset.theme] : theme.grid, width: 3 },
         hoverinfo: "skip", showlegend: false
       };
@@ -294,7 +323,7 @@
         hovertemplate: "%{customdata[0]}<br>Mean: %{x:$,.0f}<br>Median: %{customdata[1]:$,.0f}<br>Mean above median: %{customdata[2]:.1f}%<extra>Mean</extra>"
       }
     ];
-    return plot("q2-chart", segments.concat(markers), Object.assign(layoutBase(650, { l: 300, r: 40, t: 12, b: 55 }), {
+    return plot("q2-chart", segments.concat(markers), Object.assign(layoutBase(650, { l: isCompactScreen() ? 105 : 220, r: 38, t: 12, b: 55 }), {
       showlegend: true,
       legend: { orientation: "h", y: 1.08 },
       xaxis: { title: "Sale price (all rows)", tickprefix: "$", tickformat: "~s", gridcolor: theme.grid, zerolinecolor: theme.grid },
@@ -311,19 +340,33 @@
     }).join(" "));
     var theme = themeColors();
     var traces = data.q3.map(function (city) {
+      var cityLabel = city.label.replace(/, [A-Z]{2}$/, "");
+      var lineColor = city.rankChange ? accent[document.documentElement.dataset.theme] : theme.bar;
       return {
-        type: "scatter", mode: "lines+markers", name: city.label,
+        type: "scatter", mode: "lines+markers+text", name: city.label,
         x: ["All rows", "Valid prices only"], y: [city.rankAll, city.rankValid],
-        line: { color: city.rankChange ? accent[document.documentElement.dataset.theme] : theme.bar, width: city.rankChange ? 3 : 1.5 },
-        marker: { color: city.rankChange ? accent[document.documentElement.dataset.theme] : theme.bar, size: city.rankChange ? 9 : 7 },
+        line: { color: lineColor, width: city.rankChange ? 3 : 1.5 },
+        marker: { color: lineColor, size: city.rankChange ? 9 : 7 },
+        text: [cityLabel, cityLabel],
+        textposition: ["middle right", "middle left"],
+        textfont: { color: city.rankChange ? accent[document.documentElement.dataset.theme] : theme.muted, size: city.rankChange ? 10 : 8 },
+        cliponaxis: false,
         customdata: [[city.label, city.allMean, city.rankAll], [city.label, city.validMean, city.rankValid]],
         hovertemplate: "%{customdata[0]}<br>%{x}<br>Rank: %{customdata[2]}<br>Mean sale price: %{customdata[1]:$,.0f}<extra></extra>",
         showlegend: false
       };
     });
-    return plot("q3-chart", traces, Object.assign(layoutBase(610, { l: 74, r: 35, t: 12, b: 70 }), {
+    var compact = isCompactScreen();
+    return plot("q3-chart", traces, Object.assign(layoutBase(compact ? 690 : 610, { l: 48, r: 48, t: 12, b: 70 }), {
       xaxis: { type: "category", categoryorder: "array", categoryarray: ["All rows", "Valid prices only"], gridcolor: theme.grid, zerolinecolor: theme.grid },
-      yaxis: { title: "Mean-price rank (1 = highest)", autorange: "reversed", dtick: 1, range: [18.5, 0.5], gridcolor: theme.grid, zerolinecolor: theme.grid }
+      yaxis: {
+        title: "Mean-price rank (1 = highest)",
+        tickmode: "array",
+        tickvals: Array.from({ length: 18 }, function (_, index) { return index + 1; }),
+        range: [18.5, 0.5],
+        gridcolor: theme.grid,
+        zerolinecolor: theme.grid
+      }
     }));
   }
 
@@ -338,7 +381,7 @@
         return area.label + " (" + percentText(area.change) + ")";
       }).join("; ") + ".");
     var theme = themeColors();
-    var labels = data.q4.map(function (area) { return area.label; });
+    var labels = data.q4.map(function (area) { return campusChartLabel(area.label); });
     return plot("q4-chart", [{
       type: "bar", orientation: "h", y: labels,
       x: data.q4.map(function (area) { return area.change; }),
@@ -348,9 +391,9 @@
       }) },
       text: data.q4.map(function (area) { return (area.change > 0 ? "+" : "") + percentText(area.change); }),
       textposition: "outside", cliponaxis: false,
-      customdata: data.q4.map(function (area) { return [area.med2024, area.med2025]; }),
-      hovertemplate: "%{y}<br>Change: %{text}<br>2024 median: %{customdata[0]:$,.0f}<br>2025 median: %{customdata[1]:$,.0f}<extra></extra>"
-    }], Object.assign(layoutBase(570, { l: 300, r: 95, t: 12, b: 55 }), {
+      customdata: data.q4.map(function (area) { return [area.label, area.med2024, area.med2025]; }),
+      hovertemplate: "%{customdata[0]}<br>Change: %{text}<br>2024 median: %{customdata[1]:$,.0f}<br>2025 median: %{customdata[2]:$,.0f}<extra></extra>"
+    }], Object.assign(layoutBase(570, { l: isCompactScreen() ? 105 : 220, r: 90, t: 12, b: 55 }), {
       showlegend: false,
       xaxis: { title: "Change in median sale price", ticksuffix: "%", zeroline: true, zerolinewidth: 2, zerolinecolor: theme.muted, gridcolor: theme.grid },
       yaxis: { categoryorder: "array", categoryarray: labels.slice().reverse(), automargin: true }
@@ -367,7 +410,7 @@
         return area.label;
       }).join(", ") + " (tie) at " + number.format(fastest) + " days.");
     var theme = themeColors();
-    var labels = data.q5.map(function (area) { return area.label; });
+    var labels = data.q5.map(function (area) { return campusChartLabel(area.label); });
     return plot("q5-chart", [{
       type: "bar", orientation: "h", y: labels,
       x: data.q5.map(function (area) { return area.days; }),
@@ -377,9 +420,9 @@
       }) },
       text: data.q5.map(function (area) { return number.format(area.days) + " days"; }),
       textposition: "outside", cliponaxis: false,
-      customdata: data.q5.map(function (area) { return [area.count]; }),
-      hovertemplate: "%{y}<br>Median: %{x:,.1f} days<br>Valid-price sales with both dates: %{customdata[0]:,}<extra></extra>"
-    }], Object.assign(layoutBase(570, { l: 300, r: 105, t: 12, b: 55 }), {
+      customdata: data.q5.map(function (area) { return [area.label, area.count]; }),
+      hovertemplate: "%{customdata[0]}<br>Median: %{x:,.1f} days<br>Valid-price sales with both dates: %{customdata[1]:,}<extra></extra>"
+    }], Object.assign(layoutBase(570, { l: isCompactScreen() ? 105 : 220, r: 95, t: 12, b: 55 }), {
       showlegend: false,
       xaxis: { title: "Median days from list date to contract date", rangemode: "tozero", gridcolor: theme.grid, zerolinecolor: theme.grid },
       yaxis: { categoryorder: "array", categoryarray: labels.slice().reverse(), automargin: true }
@@ -392,11 +435,11 @@
     var highs = data.q6.filter(function (area) { return isTie(area.ratio, high.ratio); });
     var lows = data.q6.filter(function (area) { return isTie(area.ratio, low.ratio); });
     setAnswer("q6-answer", (highs.length > 1 ? "Tied highest: " : "Highest: ") +
-      highs.map(function (area) { return area.label; }).join(", ") + " at " + percentText(high.ratio * 100) +
+      highs.map(function (area) { return area.label; }).join(", ") + " at " + percentTextTwoDecimals(high.ratio * 100) +
       ". " + (lows.length > 1 ? "Tied lowest: " : "Lowest: ") +
-      lows.map(function (area) { return area.label; }).join(", ") + " at " + percentText(low.ratio * 100) + ".");
+      lows.map(function (area) { return area.label; }).join(", ") + " at " + percentTextTwoDecimals(low.ratio * 100) + ".");
     var theme = themeColors();
-    var labels = data.q6.map(function (area) { return area.label; });
+    var labels = data.q6.map(function (area) { return campusChartLabel(area.label); });
     return plot("q6-chart", [{
       type: "bar", orientation: "h", y: labels,
       x: data.q6.map(function (area) { return area.ratio * 100; }),
@@ -404,11 +447,11 @@
         return isTie(area.ratio, high.ratio) || isTie(area.ratio, low.ratio) ?
           accent[document.documentElement.dataset.theme] : theme.bar;
       }) },
-      text: data.q6.map(function (area) { return percentText(area.ratio * 100); }),
+      text: data.q6.map(function (area) { return percentTextTwoDecimals(area.ratio * 100); }),
       textposition: "outside", cliponaxis: false,
-      customdata: data.q6.map(function (area) { return [area.taxTotal, area.priceTotal, area.count]; }),
-      hovertemplate: "%{y}<br>Tax-to-price ratio: %{text}<br>Included annual tax total: %{customdata[0]:$,.0f}<br>Included sale-price total: %{customdata[1]:$,.0f}<br>Rows included: %{customdata[2]:,}<extra></extra>"
-    }], Object.assign(layoutBase(570, { l: 300, r: 90, t: 12, b: 55 }), {
+      customdata: data.q6.map(function (area) { return [area.label, area.taxTotal, area.priceTotal, area.count]; }),
+      hovertemplate: "%{customdata[0]}<br>Tax-to-price ratio: %{text}<br>Included annual tax total: %{customdata[1]:$,.0f}<br>Included sale-price total: %{customdata[2]:$,.0f}<br>Rows included: %{customdata[3]:,}<extra></extra>"
+    }], Object.assign(layoutBase(570, { l: isCompactScreen() ? 105 : 220, r: 90, t: 12, b: 55 }), {
       showlegend: false,
       xaxis: { title: "Total annual tax ÷ total sale price", ticksuffix: "%", rangemode: "tozero", gridcolor: theme.grid, zerolinecolor: theme.grid },
       yaxis: { categoryorder: "array", categoryarray: labels.slice().reverse(), automargin: true }
@@ -443,6 +486,13 @@
     if (window.analysisData) {
       render(window.analysisData).catch(fail);
     }
+  });
+  var resizeTimer;
+  window.addEventListener("resize", function () {
+    window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(function () {
+      if (window.analysisData) { render(window.analysisData).catch(fail); }
+    }, 160);
   });
 
   if (!window.Plotly) {
