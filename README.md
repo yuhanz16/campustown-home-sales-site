@@ -2,7 +2,7 @@
 
 ## What this site is for
 
-This site analyzes home sales across 18 cities and 11 campus areas. The page answers six questions about city prices, yearly changes, days on market, and annual property tax relative to sale price. It is written for students, families, and university staff comparing housing markets near campus.
+This site analyzes home sales across 18 cities and 11 campus areas. It answers ten questions about city prices, yearly changes, days on market, annual property tax relative to sale price, and visitor-selected housing filters. It is written for students, families, and university staff comparing housing markets near campus.
 
 ## Live site
 
@@ -19,7 +19,11 @@ https://yuhanz16.github.io/campustown-home-sales-site/
 
 ## Questions and calculations
 
-Q1 compares each city's median valid-price sale. Q2 compares each city's mean and median using all rows, and names the high-price sales behind the largest gap. Q3 ranks city means using all rows and valid prices only. Q4 compares the valid-price median for 2024 and 2025 by campus area. Q5 reports the median days on market for valid-price rows with both dates. Q6 divides total annual tax by total sale price for valid-price rows whose tax is greater than zero and less than 10% of sale price. All calculations run in the browser from the source CSV; no precomputed analysis file is used.
+Q1 compares each city's median valid-price sale. Q2 compares each city's mean and median using all rows, and names the high-price sales behind the largest gap. Q3 ranks city means using all rows and valid prices only. Q4 compares the valid-price median for 2024 and 2025 by campus area. Q5 reports the median days on market for valid-price rows with both dates. Q6 divides total annual tax by total sale price for valid-price rows whose tax is greater than zero and less than 10% of sale price.
+
+Q7 compares city medians and counts for the selected exact bedroom count, using valid prices. Q8 compares city median days on market for sales inside the visitor's inclusive price range, still limited to valid prices and rows with both dates. Q9 counts sales by month for the selected city and year, including all prices and only rows with a sale date. Q10 shows the median campus distance and histogram for the selected campus, maximum budget, and minimum bedroom count, using valid prices.
+
+All answers and charts run in the browser from the source CSV and recompute when settings change; no precomputed analysis file is used.
 
 ## Tools we used
 

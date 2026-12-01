@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>College-town home sales | Q1–Q6</title>
+  <title>College-town home sales | Q1–Q10</title>
   <link rel="icon" href="data:,">
   <style>
     :root {
@@ -79,6 +79,28 @@
     }
     .q-label { margin-bottom: 0.3rem; color: var(--accent); font-weight: 800; }
     .answer { max-width: 68rem; margin: 0.65rem 0 0.25rem; }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+      gap: 0.75rem;
+      margin: 1rem 0;
+    }
+    .control { display: grid; gap: 0.3rem; min-width: 0; }
+    .control label { color: var(--muted); font-size: 0.92rem; font-weight: 650; }
+    .control input, .control select {
+      width: 100%;
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 0.5rem;
+      padding: 0.6rem 0.7rem;
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+    }
+    .control input:focus-visible, .control select:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
     .chart { width: 100%; min-height: 30rem; }
     .note { color: var(--muted); font-size: 0.92rem; }
     footer { padding: 1.5rem 0 2.5rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9rem; }
@@ -98,13 +120,13 @@
     <div class="wrap">
       <div class="topline">
         <div>
-          <p class="eyebrow">College-town home sales · Q1–Q6</p>
+          <p class="eyebrow">College-town home sales · Q1–Q10</p>
           <h1>What do home sales tell us?</h1>
         </div>
         <button id="theme-toggle" type="button" aria-label="Switch to dark mode">Dark mode</button>
       </div>
       <p class="intro">
-        Six comparisons across 18 cities and 11 campus areas, calculated in your browser from
+        Ten comparisons across 18 cities and 11 campus areas, calculated in your browser from
         every sale row in the College-town home sales dataset.
       </p>
       <p class="rules">
@@ -159,6 +181,73 @@
       <p class="answer">For each area, total annual tax divided by total sale price. Only valid-price rows with annual tax greater than zero and below 10% of the sale price are included.</p>
       <p id="q6-answer" class="answer"></p>
       <div id="q6-chart" class="chart" role="img" aria-label="Bar chart showing campus-area annual-tax-to-sale-price ratios"></div>
+    </section>
+    <section class="question" aria-labelledby="q7-title">
+      <p class="q-label">Q7</p>
+      <h2 id="q7-title">Which city has the lowest median price for this bedroom count?</h2>
+      <div class="controls">
+        <div class="control">
+          <label for="q7-bedrooms">Bedrooms (exactly)</label>
+          <select id="q7-bedrooms"></select>
+        </div>
+      </div>
+      <p id="q7-answer" class="answer" aria-live="polite"></p>
+      <div id="q7-chart" class="chart" role="img" aria-label="Bar chart of valid-price city medians for the selected bedroom count"></div>
+    </section>
+    <section class="question" aria-labelledby="q8-title">
+      <p class="q-label">Q8</p>
+      <h2 id="q8-title">Which city has the shortest median days on market in this price range?</h2>
+      <p class="note">Only valid prices from $10,000 to $5,000,000 are eligible; both price bounds are inclusive.</p>
+      <div class="controls">
+        <div class="control">
+          <label for="q8-min-price">Minimum price ($)</label>
+          <input id="q8-min-price" type="number" step="any" value="200000">
+        </div>
+        <div class="control">
+          <label for="q8-max-price">Maximum price ($)</label>
+          <input id="q8-max-price" type="number" step="any" value="400000">
+        </div>
+      </div>
+      <p id="q8-answer" class="answer" aria-live="polite"></p>
+      <div id="q8-chart" class="chart" role="img" aria-label="Bar chart of city median days on market for the selected price range"></div>
+    </section>
+    <section class="question" aria-labelledby="q9-title">
+      <p class="q-label">Q9</p>
+      <h2 id="q9-title">How many sales closed in each month?</h2>
+      <p class="note">Counts include every row with a sale date, regardless of sale price.</p>
+      <div class="controls">
+        <div class="control">
+          <label for="q9-city">City</label>
+          <select id="q9-city"></select>
+        </div>
+        <div class="control">
+          <label for="q9-year">Sale year</label>
+          <select id="q9-year"></select>
+        </div>
+      </div>
+      <p id="q9-answer" class="answer" aria-live="polite"></p>
+      <div id="q9-chart" class="chart" role="img" aria-label="Column chart of monthly sale counts for the selected city and year"></div>
+    </section>
+    <section class="question" aria-labelledby="q10-title">
+      <p class="q-label">Q10</p>
+      <h2 id="q10-title">How far from campus are sales that fit this budget and bedroom minimum?</h2>
+      <p class="note">Prices must be valid ($10,000–$5,000,000 inclusive) and at or below your budget.</p>
+      <div class="controls">
+        <div class="control">
+          <label for="q10-campus">Campus area</label>
+          <select id="q10-campus"></select>
+        </div>
+        <div class="control">
+          <label for="q10-budget">Maximum budget ($)</label>
+          <input id="q10-budget" type="number" step="any" value="400000">
+        </div>
+        <div class="control">
+          <label for="q10-min-beds">Minimum bedrooms</label>
+          <input id="q10-min-beds" type="number" step="1" value="3">
+        </div>
+      </div>
+      <p id="q10-answer" class="answer" aria-live="polite"></p>
+      <div id="q10-chart" class="chart" role="img" aria-label="Histogram of miles to campus for matching sales with the median marked"></div>
     </section>
   </main>
 
