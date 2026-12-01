@@ -17,6 +17,14 @@
   var oneDecimal = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
   var twoDecimals = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 2 });
   var status = document.getElementById("status");
+  var exploreMap = null;
+  var exploreMarkers = null;
+  var exploreExtents = {};
+  var exploreTileLayer = null;
+  var exploreRows = [];
+  var exploreValidPriceCount = 0;
+  var exploreVisibleRows = [];
+  var exploreSelectedCity = "";
   var campusShortNames = {
     "Purdue University": "Purdue",
     "The Pennsylvania State University": "Penn State",
@@ -133,6 +141,10 @@
   }
   function campusChartLabel(label) {
     return isCompactScreen() ? campusShortNames[label] || label : label;
+  }
+  function cityCountChartLabel(city) {
+    return cityChartLabel(city.label) + " · " + number.format(city.count) +
+      (city.count === 1 ? " sale" : " sales");
   }
 
   function setAnswer(id, text) {
@@ -530,7 +542,7 @@
       }).join("; ") + " at " + moneyText(lowest) +
       ". Cities without matching sales are skipped.");
     var theme = themeColors();
-    var labels = cities.map(function (city) { return cityChartLabel(city.label); });
+    var labels = cities.map(cityCountChartLabel);
     return plot("q7-chart", [{
       type: "bar", orientation: "h", y: labels,
       x: cities.map(function (city) { return city.median; }),
@@ -542,11 +554,14 @@
       customdata: cities.map(function (city) { return [city.label, city.count]; }),
       hovertemplate: "%{customdata[0]}<br>Median sale price: %{text}<br>Sales: %{customdata[1]:,}<extra></extra>"
     }], Object.assign(layoutBase(Math.max(420, cities.length * 31), {
-      l: isCompactScreen() ? 105 : 180, r: 90, t: 12, b: 55
+      l: isCompactScreen() ? 155 : 250, r: 90, t: 12, b: 55
     }), {
       showlegend: false,
       xaxis: { title: "Median sale price", tickprefix: "$", tickformat: "~s", gridcolor: theme.grid, zerolinecolor: theme.grid },
-      yaxis: { categoryorder: "array", categoryarray: labels.slice().reverse(), automargin: true }
+      yaxis: {
+        categoryorder: "array", categoryarray: labels.slice().reverse(), automargin: true,
+        tickfont: { size: isCompactScreen() ? 9 : 11 }
+      }
     }));
   }
 
@@ -583,7 +598,7 @@
     }).join("; ") + " at " + oneDecimal.format(shortest) +
       " days. Every bar uses valid-price sales in the selected inclusive range with both dates recorded.");
     var theme = themeColors();
-    var labels = cities.map(function (city) { return cityChartLabel(city.label); });
+    var labels = cities.map(cityCountChartLabel);
     return plot("q8-chart", [{
       type: "bar", orientation: "h", y: labels,
       x: cities.map(function (city) { return city.median; }),
@@ -595,11 +610,14 @@
       customdata: cities.map(function (city) { return [city.label, city.count]; }),
       hovertemplate: "%{customdata[0]}<br>Median days on market: %{text}<br>Sales used: %{customdata[1]:,}<extra></extra>"
     }], Object.assign(layoutBase(Math.max(420, cities.length * 31), {
-      l: isCompactScreen() ? 105 : 180, r: 90, t: 12, b: 55
+      l: isCompactScreen() ? 155 : 250, r: 90, t: 12, b: 55
     }), {
       showlegend: false,
       xaxis: { title: "Median days from listing to contract", rangemode: "tozero", gridcolor: theme.grid, zerolinecolor: theme.grid },
-      yaxis: { categoryorder: "array", categoryarray: labels.slice().reverse(), automargin: true }
+      yaxis: {
+        categoryorder: "array", categoryarray: labels.slice().reverse(), automargin: true,
+        tickfont: { size: isCompactScreen() ? 9 : 11 }
+      }
     }));
   }
 
@@ -704,6 +722,441 @@
     }));
   }
 
+  function exploreExtent(rows, field) {
+    var values = rows.map(function (row) { return numeric(row[field]); }).filter(Number.isFinite);
+    if (!values.length) { throw new Error("No numeric values were found for " + field + "."); }
+    return { min: Math.min.apply(null, values), max: Math.max.apply(null, values) };
+  }
+
+  function setExploreRange(prefix, low, high) {
+    var extent = exploreExtents[prefix];
+    var minimumNumber = document.getElementById("explore-" + prefix + "-min-number");
+    var maximumNumber = document.getElementById("explore-" + prefix + "-max-number");
+    low = Math.max(extent.min, Math.min(extent.max, low));
+    high = Math.max(extent.min, Math.min(extent.max, high));
+    if (low > high) { high = low; }
+    minimumNumber.value = String(low);
+    maximumNumber.value = String(high);
+    setExploreRangeSliders(prefix, low, high);
+  }
+
+  function setExploreRangeSliders(prefix, low, high) {
+    var extent = exploreExtents[prefix];
+    var minimumSlider = document.getElementById("explore-" + prefix + "-min-slider");
+    var maximumSlider = document.getElementById("explore-" + prefix + "-max-slider");
+    low = Math.max(extent.min, Math.min(extent.max, low));
+    high = Math.max(extent.min, Math.min(extent.max, high));
+    if (low > high) { high = low; }
+    minimumSlider.value = String(low);
+    maximumSlider.value = String(high);
+    var span = extent.max - extent.min || 1;
+    var track = document.getElementById("explore-" + prefix + "-slider");
+    track.style.setProperty("--range-start", ((low - extent.min) / span * 100) + "%");
+    track.style.setProperty("--range-end", ((high - extent.min) / span * 100) + "%");
+    minimumSlider.style.zIndex = low >= high - extent.step * 2 ? "4" : "3";
+    maximumSlider.style.zIndex = "3";
+  }
+
+  function previewExploreRange(prefix) {
+    var low = readNumberInput("explore-" + prefix + "-min-number");
+    var high = readNumberInput("explore-" + prefix + "-max-number");
+    if (Number.isFinite(low) && Number.isFinite(high) && low <= high) {
+      setExploreRangeSliders(prefix, low, high);
+    }
+    applyExploreFilters(true);
+  }
+
+  function syncExploreRange(prefix, source) {
+    var extent = exploreExtents[prefix];
+    var low;
+    var high;
+    if (source === "min-slider") {
+      low = numeric(document.getElementById("explore-" + prefix + "-min-slider").value);
+      high = numeric(document.getElementById("explore-" + prefix + "-max-number").value);
+    } else if (source === "max-slider") {
+      low = numeric(document.getElementById("explore-" + prefix + "-min-number").value);
+      high = numeric(document.getElementById("explore-" + prefix + "-max-slider").value);
+    } else {
+      low = numeric(document.getElementById("explore-" + prefix + "-min-number").value);
+      high = numeric(document.getElementById("explore-" + prefix + "-max-number").value);
+    }
+    if (!Number.isFinite(low) || !Number.isFinite(high)) {
+      applyExploreFilters(true);
+      return;
+    }
+    low = Math.max(extent.min, Math.min(extent.max, low));
+    high = Math.max(extent.min, Math.min(extent.max, high));
+    if (low > high) {
+      if (source === "min-slider" || source === "min-number") { high = low; }
+      else { low = high; }
+    }
+    setExploreRange(prefix, low, high);
+    applyExploreFilters(true);
+  }
+
+  function writeExploreUrl() {
+    var params = new URLSearchParams(window.location.search);
+    var values = {
+      ex_campus: document.getElementById("explore-campus").value,
+      ex_city: document.getElementById("explore-city").value,
+      ex_year: document.getElementById("explore-year").value,
+      ex_beds: document.getElementById("explore-beds").value,
+      ex_price_min: document.getElementById("explore-price-min").value,
+      ex_price_max: document.getElementById("explore-price-max").value,
+      ex_miles_min: document.getElementById("explore-miles-min-number").value,
+      ex_miles_max: document.getElementById("explore-miles-max-number").value,
+      ex_built_min: document.getElementById("explore-built-min-number").value,
+      ex_built_max: document.getElementById("explore-built-max-number").value,
+      ex_basement: document.getElementById("explore-basement").value,
+      ex_fireplace: document.getElementById("explore-fireplace").value
+    };
+    Object.keys(values).forEach(function (key) { params.set(key, values[key]); });
+    var query = params.toString();
+    window.history.replaceState(null, "", window.location.pathname +
+      (query ? "?" + query : "") + window.location.hash);
+  }
+
+  function restoreExploreUrl(rows) {
+    var params = new URLSearchParams(window.location.search);
+    function choose(id, key, fallback) {
+      var select = document.getElementById(id);
+      var value = params.has(key) ? params.get(key) : fallback;
+      select.value = Array.prototype.some.call(select.options, function (option) {
+        return option.value === value;
+      }) ? value : fallback;
+    }
+    choose("explore-campus", "ex_campus", "");
+    updateExploreCities(rows, "");
+    choose("explore-city", "ex_city", "");
+    choose("explore-year", "ex_year", "");
+    choose("explore-beds", "ex_beds", "");
+    choose("explore-basement", "ex_basement", "any");
+    choose("explore-fireplace", "ex_fireplace", "any");
+    [
+      ["explore-price-min", "ex_price_min", String(MIN_VALID_PRICE)],
+      ["explore-price-max", "ex_price_max", String(MAX_VALID_PRICE)]
+    ].forEach(function (entry) {
+      var value = params.has(entry[1]) ? params.get(entry[1]) : entry[2];
+      document.getElementById(entry[0]).value = value;
+    });
+    [
+      ["miles", "ex_miles_min", "ex_miles_max"],
+      ["built", "ex_built_min", "ex_built_max"]
+    ].forEach(function (entry) {
+      var extent = exploreExtents[entry[0]];
+      var low = params.has(entry[1]) ? Number(params.get(entry[1])) : extent.min;
+      var high = params.has(entry[2]) ? Number(params.get(entry[2])) : extent.max;
+      setExploreRange(entry[0], Number.isFinite(low) ? low : extent.min,
+        Number.isFinite(high) ? high : extent.max);
+    });
+  }
+
+  function updateExploreCities(rows, selectedCity) {
+    var campus = document.getElementById("explore-campus").value;
+    var cities = Array.from(new Set(rows.filter(function (row) {
+      return !campus || row.university === campus;
+    }).map(cityName))).sort(function (a, b) { return a.localeCompare(b); });
+    fillSelect("explore-city", [""].concat(cities), selectedCity || "");
+    var citySelect = document.getElementById("explore-city");
+    citySelect.options[0].textContent = "Any city";
+  }
+
+  function exploreFilterCount(state) {
+    var count = 0;
+    if (state.campus) { count += 1; }
+    if (state.city) { count += 1; }
+    if (state.year) { count += 1; }
+    if (state.bedrooms) { count += 1; }
+    if (!Number.isFinite(state.priceMin) || !Number.isFinite(state.priceMax) ||
+        state.priceMin > MIN_VALID_PRICE || state.priceMax < MAX_VALID_PRICE) { count += 1; }
+    if (state.milesMin > exploreExtents.miles.min || state.milesMax < exploreExtents.miles.max) { count += 1; }
+    if (state.builtMin > exploreExtents.built.min || state.builtMax < exploreExtents.built.max) { count += 1; }
+    if (state.basement !== "any") { count += 1; }
+    if (state.fireplace !== "any") { count += 1; }
+    return count;
+  }
+
+  function setExploreMetric(id, value, scopeId, scope) {
+    document.getElementById(id).textContent = value;
+    document.getElementById(scopeId).textContent = scope;
+  }
+
+  function updateExploreMapTheme() {
+    if (!exploreMap || !window.L) { return; }
+    if (exploreTileLayer) { exploreMap.removeLayer(exploreTileLayer); }
+    var dark = document.documentElement.dataset.theme === "dark";
+    var attribution = dark ?
+      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>' :
+      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+    var tileUrl = dark ?
+      "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png" :
+      "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
+    exploreTileLayer = window.L.tileLayer(tileUrl, {
+      attribution: attribution, maxZoom: 19, subdomains: "abcd"
+    }).addTo(exploreMap);
+  }
+
+  function updateExploreMap(rows, selectedCity) {
+    var mapMessage = document.getElementById("explore-map-message");
+    exploreVisibleRows = rows;
+    exploreSelectedCity = selectedCity;
+    if (!exploreMap || !exploreMarkers) { return; }
+    exploreMarkers.clearLayers();
+    var coordinateGroups = groupRows(rows, cityName);
+    coordinateGroups.forEach(function (cityRows, city) {
+      var latitudes = cityRows.map(function (row) { return numeric(row.latitude); }).filter(Number.isFinite);
+      var longitudes = cityRows.map(function (row) { return numeric(row.longitude); }).filter(Number.isFinite);
+      if (!latitudes.length || !longitudes.length) { return; }
+      var latitude = median(latitudes);
+      var longitude = median(longitudes);
+      var selected = city === selectedCity;
+      var color = selected ? accent[document.documentElement.dataset.theme] : colors[
+        document.documentElement.dataset.theme === "dark" ? "dark" : "light"
+      ].bar;
+      var popup = document.createElement("div");
+      var popupTitle = document.createElement("strong");
+      popupTitle.textContent = city;
+      var popupCount = document.createElement("div");
+      popupCount.textContent = number.format(cityRows.length) +
+        (cityRows.length === 1 ? " matching sale" : " matching sales");
+      popup.appendChild(popupTitle);
+      popup.appendChild(popupCount);
+      var marker = window.L.circleMarker([latitude, longitude], {
+        radius: selected ? 9 : 7, color: color, weight: 2,
+        fillColor: color, fillOpacity: 0.78, title: city
+      }).bindPopup(popup);
+      marker.on("click", function () {
+        var citySelect = document.getElementById("explore-city");
+        citySelect.value = citySelect.value === city ? "" : city;
+        applyExploreFilters(true);
+      });
+      marker.on("add", function () {
+        var path = marker.getElement();
+        if (!path) { return; }
+        path.setAttribute("role", "button");
+        path.setAttribute("tabindex", "0");
+        path.setAttribute("aria-label", city + ", " + number.format(cityRows.length) + " matching sales");
+        path.addEventListener("keydown", function (event) {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            marker.fire("click");
+          }
+        });
+      });
+      marker.addTo(exploreMarkers);
+    });
+    var markerCount = exploreMarkers.getLayers().length;
+    mapMessage.hidden = markerCount > 0;
+    mapMessage.textContent = markerCount ? "" : "No matching sales with coordinates to display on the map.";
+    if (markerCount === 1) {
+      exploreMap.setView(exploreMarkers.getLayers()[0].getLatLng(), 9);
+    } else if (markerCount > 1) {
+      exploreMap.fitBounds(exploreMarkers.getBounds(), { padding: [18, 18], maxZoom: 8 });
+    }
+    window.setTimeout(function () { exploreMap.invalidateSize(); }, 0);
+  }
+
+  function applyExploreFilters(writeAddress) {
+    var state = {
+      campus: document.getElementById("explore-campus").value,
+      city: document.getElementById("explore-city").value,
+      year: document.getElementById("explore-year").value,
+      bedrooms: document.getElementById("explore-beds").value,
+      priceMin: readNumberInput("explore-price-min"),
+      priceMax: readNumberInput("explore-price-max"),
+      milesMin: readNumberInput("explore-miles-min-number"),
+      milesMax: readNumberInput("explore-miles-max-number"),
+      builtMin: readNumberInput("explore-built-min-number"),
+      builtMax: readNumberInput("explore-built-max-number"),
+      basement: document.getElementById("explore-basement").value,
+      fireplace: document.getElementById("explore-fireplace").value
+    };
+    if (writeAddress) { writeExploreUrl(); }
+    var message = document.getElementById("explore-message");
+    var invalid = !Number.isFinite(state.priceMin) || !Number.isFinite(state.priceMax) ||
+      state.priceMin > state.priceMax ||
+      !Number.isFinite(state.milesMin) || !Number.isFinite(state.milesMax) ||
+      state.milesMin > state.milesMax ||
+      !Number.isFinite(state.builtMin) || !Number.isFinite(state.builtMax) ||
+      state.builtMin > state.builtMax;
+    if (invalid) {
+      message.textContent = "Enter complete numeric ranges with each minimum no greater than its maximum.";
+      message.hidden = false;
+      document.getElementById("explore-match-count").textContent = "Complete the filter ranges to see matching sales.";
+      setExploreMetric("explore-sales", "—", "explore-sales-scope", "range values are incomplete");
+      setExploreMetric("explore-price", "—", "explore-price-scope", "range values are incomplete");
+      setExploreMetric("explore-dom", "—", "explore-dom-scope", "range values are incomplete");
+      setExploreMetric("explore-ppsft", "—", "explore-ppsft-scope", "range values are incomplete");
+      exploreVisibleRows = [];
+      exploreSelectedCity = "";
+      if (exploreMarkers) { exploreMarkers.clearLayers(); }
+      document.getElementById("explore-map-message").hidden = false;
+      document.getElementById("explore-map-message").textContent = "Complete the filter ranges to update the map.";
+      return;
+    }
+    message.hidden = true;
+    var matches = exploreRows.filter(function (row) {
+      var price = numeric(row.sale_price);
+      if (!isValidPrice(price) || price < state.priceMin || price > state.priceMax) { return false; }
+      if (state.campus && row.university !== state.campus) { return false; }
+      if (state.city && cityName(row) !== state.city) { return false; }
+      if (state.year && (!row.sale_date || row.sale_date.slice(0, 4) !== state.year)) { return false; }
+      if (state.bedrooms && numeric(row.beds) !== Number(state.bedrooms)) { return false; }
+      if (state.milesMin > exploreExtents.miles.min || state.milesMax < exploreExtents.miles.max) {
+        var distance = numeric(row.miles_to_campus);
+        if (!Number.isFinite(distance) || distance < state.milesMin || distance > state.milesMax) { return false; }
+      }
+      if (state.builtMin > exploreExtents.built.min || state.builtMax < exploreExtents.built.max) {
+        var yearBuilt = numeric(row.year_built);
+        if (!Number.isFinite(yearBuilt) || yearBuilt < state.builtMin || yearBuilt > state.builtMax) { return false; }
+      }
+      if (state.basement !== "any" &&
+          (state.basement === "unknown" ? row.has_basement !== "" : row.has_basement !== state.basement)) { return false; }
+      if (state.fireplace !== "any" &&
+          (state.fireplace === "unknown" ? row.has_fireplace !== "" : row.has_fireplace !== state.fireplace)) { return false; }
+      return true;
+    });
+    var activeCount = exploreFilterCount(state);
+    document.getElementById("explore-match-count").textContent =
+      number.format(matches.length) + " of " + number.format(exploreValidPriceCount) +
+      " valid-price sales match, " + number.format(activeCount) +
+      (activeCount === 1 ? " filter on." : " filters on.");
+
+    var prices = matches.map(function (row) { return numeric(row.sale_price); });
+    var datedDays = matches.map(function (row) {
+      return daysBetween(row.list_date, row.contract_date);
+    }).filter(Number.isFinite);
+    var pricedAreas = matches.map(function (row) {
+      var area = numeric(row.living_area_sqft);
+      return area > 0 ? numeric(row.sale_price) / area : NaN;
+    }).filter(Number.isFinite);
+    setExploreMetric("explore-sales", number.format(matches.length),
+      "explore-sales-scope", "from all matching valid-price sales");
+    setExploreMetric("explore-price", prices.length ? moneyText(median(prices)) : "—",
+      "explore-price-scope", "from " + number.format(prices.length) + " matching valid-price sales");
+    setExploreMetric("explore-dom", datedDays.length ? oneDecimal.format(median(datedDays)) + " days" : "—",
+      "explore-dom-scope", "from " + number.format(datedDays.length) + " sales with both dates");
+    setExploreMetric("explore-ppsft", pricedAreas.length ? moneyText(median(pricedAreas)) : "—",
+      "explore-ppsft-scope", "from " + number.format(pricedAreas.length) + " sales with living area > 0 sq ft");
+    if (!matches.length) {
+      message.textContent = "No sales match these Explore filters. Try broadening one or more settings.";
+      message.hidden = false;
+    }
+    updateExploreMap(matches, state.city);
+  }
+
+  function setupExplore(rows) {
+    exploreRows = rows.slice();
+    exploreValidPriceCount = rows.filter(function (row) {
+      return isValidPrice(numeric(row.sale_price));
+    }).length;
+    var campuses = Array.from(new Set(rows.map(function (row) { return row.university; }).filter(Boolean)))
+      .sort(function (a, b) { return a.localeCompare(b); });
+    var years = Array.from(new Set(rows.map(function (row) {
+      return row.sale_date ? row.sale_date.slice(0, 4) : "";
+    }).filter(function (year) { return /^\d{4}$/.test(year); }))).sort();
+    var bedrooms = Array.from(new Set(rows.map(function (row) { return numeric(row.beds); })
+      .filter(Number.isInteger))).sort(function (a, b) { return a - b; });
+    fillSelect("explore-campus", [""].concat(campuses), "");
+    document.getElementById("explore-campus").options[0].textContent = "Any campus area";
+    fillSelect("explore-city", [""].concat(Array.from(new Set(rows.map(cityName))).sort()), "");
+    document.getElementById("explore-city").options[0].textContent = "Any city";
+    fillSelect("explore-year", [""].concat(years), "");
+    document.getElementById("explore-year").options[0].textContent = "Any year";
+    fillSelect("explore-beds", [""].concat(bedrooms), "");
+    document.getElementById("explore-beds").options[0].textContent = "Any bedrooms";
+
+    exploreExtents.miles = exploreExtent(rows, "miles_to_campus");
+    exploreExtents.miles.step = 0.1;
+    exploreExtents.built = exploreExtent(rows, "year_built");
+    exploreExtents.built.step = 1;
+    [
+      ["miles", 0.1],
+      ["built", 1]
+    ].forEach(function (entry) {
+      var extent = exploreExtents[entry[0]];
+      var lowSlider = document.getElementById("explore-" + entry[0] + "-min-slider");
+      var highSlider = document.getElementById("explore-" + entry[0] + "-max-slider");
+      var lowNumber = document.getElementById("explore-" + entry[0] + "-min-number");
+      var highNumber = document.getElementById("explore-" + entry[0] + "-max-number");
+      [lowSlider, highSlider].forEach(function (input) {
+        input.min = String(extent.min);
+        input.max = String(extent.max);
+        input.step = String(entry[1]);
+      });
+      [lowNumber, highNumber].forEach(function (input) {
+        input.min = String(extent.min);
+        input.max = String(extent.max);
+        input.step = "any";
+      });
+      setExploreRange(entry[0], extent.min, extent.max);
+      lowSlider.addEventListener("input", function () { syncExploreRange(entry[0], "min-slider"); });
+      highSlider.addEventListener("input", function () { syncExploreRange(entry[0], "max-slider"); });
+      lowNumber.addEventListener("input", function () { previewExploreRange(entry[0]); });
+      highNumber.addEventListener("input", function () { previewExploreRange(entry[0]); });
+      lowNumber.addEventListener("change", function () { syncExploreRange(entry[0], "min-number"); });
+      highNumber.addEventListener("change", function () { syncExploreRange(entry[0], "max-number"); });
+    });
+    restoreExploreUrl(rows);
+
+    if (window.L) {
+      exploreMap = window.L.map("explore-map", { scrollWheelZoom: false, tap: true }).setView([39, -98], 4);
+      exploreMarkers = window.L.featureGroup().addTo(exploreMap);
+      updateExploreMapTheme();
+    } else {
+      var missingMap = document.getElementById("explore-map-message");
+      missingMap.hidden = false;
+      missingMap.textContent = "The map library did not load. Check your connection and reload to use the map.";
+    }
+
+    document.getElementById("explore-campus").addEventListener("change", function () {
+      updateExploreCities(rows, "");
+      applyExploreFilters(true);
+    });
+    document.getElementById("explore-city").addEventListener("change", function () {
+      applyExploreFilters(true);
+    });
+    ["explore-year", "explore-beds", "explore-basement", "explore-fireplace"].forEach(function (id) {
+      document.getElementById(id).addEventListener("change", function () { applyExploreFilters(true); });
+    });
+    ["explore-price-min", "explore-price-max"].forEach(function (id) {
+      document.getElementById(id).addEventListener("input", function () { applyExploreFilters(true); });
+    });
+    document.getElementById("explore-reset").addEventListener("click", function () {
+      document.getElementById("explore-campus").value = "";
+      updateExploreCities(rows, "");
+      document.getElementById("explore-city").value = "";
+      document.getElementById("explore-year").value = "";
+      document.getElementById("explore-beds").value = "";
+      document.getElementById("explore-price-min").value = String(MIN_VALID_PRICE);
+      document.getElementById("explore-price-max").value = String(MAX_VALID_PRICE);
+      setExploreRange("miles", exploreExtents.miles.min, exploreExtents.miles.max);
+      setExploreRange("built", exploreExtents.built.min, exploreExtents.built.max);
+      document.getElementById("explore-basement").value = "any";
+      document.getElementById("explore-fireplace").value = "any";
+      document.getElementById("explore-copy-status").textContent = "";
+      applyExploreFilters(true);
+    });
+    document.getElementById("explore-copy").addEventListener("click", function () {
+      writeExploreUrl();
+      var copyStatus = document.getElementById("explore-copy-status");
+      if (!navigator.clipboard || !navigator.clipboard.writeText) {
+        copyStatus.textContent = "Clipboard access is unavailable in this browser.";
+        return;
+      }
+      navigator.clipboard.writeText(window.location.href).then(function () {
+        copyStatus.textContent = "Link copied.";
+      }).catch(function () {
+        copyStatus.textContent = "The link could not be copied. Copy it from the address bar.";
+      });
+    });
+    window.addEventListener("popstate", function () {
+      restoreExploreUrl(rows);
+      applyExploreFilters(false);
+    });
+    applyExploreFilters(false);
+  }
+
   function renderDynamicQuestions(rows) {
     return Promise.all([updateQ7(rows), updateQ8(rows), updateQ9(rows), updateQ10(rows)]);
   }
@@ -762,6 +1215,8 @@
     var dark = theme === "dark";
     button.textContent = dark ? "Light mode" : "Dark mode";
     button.setAttribute("aria-label", "Switch to " + (dark ? "light" : "dark") + " mode");
+    updateExploreMapTheme();
+    if (exploreMap) { updateExploreMap(exploreVisibleRows, exploreSelectedCity); }
   }
 
   function fail(error) {
@@ -783,6 +1238,7 @@
     window.clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(function () {
       if (window.analysisData) { renderAllCharts().catch(fail); }
+      if (exploreMap) { exploreMap.invalidateSize(); }
     }, 160);
   });
 
@@ -800,6 +1256,7 @@
       if (!rows.length) { throw new Error("No sale rows were found in the CSV."); }
       window.analysisRows = rows;
       window.analysisData = computeQuestions(rows);
+      setupExplore(rows);
       return Promise.all([render(window.analysisData), setupDynamicQuestions(rows)]).then(function () {
         status.textContent = "Loaded " + number.format(rows.length) + " sale rows. All answers are calculated from the data in your browser.";
         window.setTimeout(function () { status.hidden = true; }, 1800);
