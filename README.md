@@ -23,12 +23,15 @@ Q1 compares each city's median valid-price sale. Q2 compares each city's mean an
 
 Q7 compares city medians and counts for the selected exact bedroom count, using valid prices. Q8 compares city median days on market for sales inside the visitor's inclusive price range, still limited to valid prices and rows with both dates. Q9 counts sales by month for the selected city and year, including all prices and only rows with a sale date. Q10 shows the median campus distance and histogram for the selected campus, maximum budget, and minimum bedroom count, using valid prices.
 
+The Explore section filters the valid-price sales by campus area, city, sale year, exact bedroom count, price, campus distance, year built, basement, and fireplace. It reports the matching count, median sale price, median days on market, and median price per square foot, plus a Leaflet map with one median-coordinate marker per matching city. Its settings, including the selected city, are shareable through the page URL. These filters do not affect Q1–Q6 or the independent controls for Q7–Q10. Blank basement and fireplace values are treated as unknown, not no; full distance and year-built ranges do not filter.
+
 All answers and charts run in the browser from the source CSV and recompute when settings change; no precomputed analysis file is used.
 
 ## Tools we used
 
 - Plain HTML, CSS, and JavaScript
 - Plotly.js, loaded from its CDN, for interactive charts with tooltips and theme-aware styling
+- Leaflet, loaded from its CDN, for the interactive Explore map using attributed OpenStreetMap tiles; dark mode styles only the tile pane, leaving markers unchanged
 - GitHub Pages and GitHub Actions for publishing
 
 ## Citation
