@@ -25,6 +25,8 @@ Q7 compares city medians and counts for the selected exact bedroom count, using 
 
 The Explore section filters the valid-price sales by campus area, city, sale year, exact bedroom count, price, campus distance, year built, basement, and fireplace. It reports the matching count, median sale price, median days on market, and median price per square foot, plus a Leaflet map with one median-coordinate marker per matching city. Its settings, including the selected city, are shareable through the page URL. These filters do not affect Q1–Q6 or the independent controls for Q7–Q10. Blank basement and fireplace values are treated as unknown, not no; full distance and year-built ranges do not filter.
 
+Explore also compares two selected cities or campus areas using the active filters and shows a sortable, per-city results table from the same matching valid-price sales. Both include the median days on market only for rows with both dates and median price per square foot only for rows with positive living area.
+
 All answers and charts run in the browser from the source CSV and recompute when settings change; no precomputed analysis file is used.
 
 ## Tools we used
