@@ -1,33 +1,30 @@
-# Median Sale Price by College Town
+# College-town Home Sales
 
 ## What this site is for
 
-This site compares home prices across 18 college towns around 11 U.S. universities. It answers one question: **in which college towns is a typical home most and least expensive?** It is written for students, families, and university staff who are thinking about buying or renting near campus.
+This site analyzes home sales across 18 cities and 11 campus areas. The page answers six questions about city prices, yearly changes, days on market, and annual property tax relative to sale price. It is written for students, families, and university staff comparing housing markets near campus.
 
 ## Live site
 
 https://yuhanz16.github.io/campustown-home-sales-site/
 
-## Data notes
+## Data notes and calculation rules
 
 - **Source:** College-town home sales dataset v1.0, 35,442 sales dated March 2023 to March 2026.
-- **Rows left out:** The 40 sales under $10,000 (including one at $0) are dropped as impossible prices, which leaves 35,402 sales. Sales over $5M are kept: the site reports medians, and a few extreme values barely move a median.
-- **How the figure is defined:** Median `sale_price` per city, computed on the 35,402 kept sales and rounded to the nearest dollar.
-- **No deduplication by address:** 66 rows share a street address, mostly separate condo units in State College. Each row is counted once by `listing_id`.
-- **Columns not used:** `home_type` is unreliable (State College condos are labeled `SINGLE_FAMILY`). `list_date` is blank for up to 38% of sales in some cities, and those blanks are not random, so the site does not report days on market. `living_area_sqft` is 0 on 127 rows, so the site does not report price per square foot.
+- **Price rule:** Valid `sale_price` is $10,000 to $5,000,000 inclusive. Q2 explicitly uses all rows without a price rule.
+- **Grouping:** A city is `city` and `state` together; a campus area is the `university` field.
+- **Sale identity:** Rows are counted by `listing_id`; repeated addresses are not deduplicated.
+- **Dates:** Sale year comes from `sale_date`. Days on market is `contract_date` minus `list_date`, only when both dates are present.
+- **Other caveats:** `home_type` is unreliable. `tax_assessed_value` is not the sale price. Missing listing dates are not random. See the [data description sheet](docs/data_description_sheet.md).
 
-## City median sale prices
+## Questions and calculations
 
-The home page shows the median sale price for each city. Sales under $10,000 are left out. The figures come from `data/city_median_sale_prices.csv`, which `scripts/make_city_median_prices.py` computes from `data/college_town_home_sales.csv`. To rebuild it, run this from the repository root (it needs Python 3 only):
-
-    python3 scripts/make_city_median_prices.py
+Q1 compares each city's median valid-price sale. Q2 compares each city's mean and median using all rows, and names the high-price sales behind the largest gap. Q3 ranks city means using all rows and valid prices only. Q4 compares the valid-price median for 2024 and 2025 by campus area. Q5 reports the median days on market for valid-price rows with both dates. Q6 divides total annual tax by total sale price for valid-price rows whose tax is greater than zero and less than 10% of sale price. All calculations run in the browser from the source CSV; no precomputed analysis file is used.
 
 ## Tools we used
 
-- Claude Code (AI coding agent) to write the page and the data script
-- GitHub Copilot (AI coding agent) to re-check the numbers and add the bar chart
-- Python 3 (standard library only) for `scripts/make_city_median_prices.py`
-- Plain HTML, CSS, and JavaScript, with no chart library
+- Plain HTML, CSS, and JavaScript
+- Plotly.js, loaded from its CDN, for interactive charts with tooltips and theme-aware styling
 - GitHub Pages and GitHub Actions for publishing
 
 ## Citation
