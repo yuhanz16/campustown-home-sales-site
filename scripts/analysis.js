@@ -882,17 +882,10 @@
   }
 
   function updateExploreMapTheme() {
-    if (!exploreMap || !window.L) { return; }
-    if (exploreTileLayer) { exploreMap.removeLayer(exploreTileLayer); }
-    var dark = document.documentElement.dataset.theme === "dark";
-    var attribution = dark ?
-      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>' :
-      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
-    var tileUrl = dark ?
-      "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png" :
-      "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
-    exploreTileLayer = window.L.tileLayer(tileUrl, {
-      attribution: attribution, maxZoom: 19, subdomains: "abcd"
+    if (!exploreMap || !window.L || exploreTileLayer) { return; }
+    exploreTileLayer = window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      maxZoom: 19
     }).addTo(exploreMap);
   }
 
@@ -922,8 +915,10 @@
       popup.appendChild(popupTitle);
       popup.appendChild(popupCount);
       var marker = window.L.circleMarker([latitude, longitude], {
-        radius: selected ? 9 : 7, color: color, weight: 2,
-        fillColor: color, fillOpacity: 0.78, title: city
+        radius: selected ? 20 : 18, color: color, weight: 4,
+        fillColor: color, fillOpacity: 0.85, title: city
+      }).bindTooltip(city, {
+        direction: "top", sticky: true, permanent: selected, opacity: 0.95
       }).bindPopup(popup);
       marker.on("click", function () {
         var citySelect = document.getElementById("explore-city");
@@ -951,7 +946,10 @@
     if (markerCount === 1) {
       exploreMap.setView(exploreMarkers.getLayers()[0].getLatLng(), 9);
     } else if (markerCount > 1) {
-      exploreMap.fitBounds(exploreMarkers.getBounds(), { padding: [18, 18], maxZoom: 8 });
+      var campusSelected = Boolean(document.getElementById("explore-campus").value);
+      exploreMap.fitBounds(exploreMarkers.getBounds(), {
+        padding: [18, 18], maxZoom: campusSelected ? 12 : 8
+      });
     }
     window.setTimeout(function () { exploreMap.invalidateSize(); }, 0);
   }

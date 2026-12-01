@@ -31,7 +31,7 @@ All answers and charts run in the browser from the source CSV and recompute when
 
 - Plain HTML, CSS, and JavaScript
 - Plotly.js, loaded from its CDN, for interactive charts with tooltips and theme-aware styling
-- Leaflet, loaded from its CDN, for the interactive Explore map with attributed light and dark tile layers
+- Leaflet, loaded from its CDN, for the interactive Explore map using attributed OpenStreetMap tiles; dark mode styles only the tile pane, leaving markers unchanged
 - GitHub Pages and GitHub Actions for publishing
 
 ## Citation

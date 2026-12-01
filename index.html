@@ -194,6 +194,9 @@
       background: var(--page);
       z-index: 0;
     }
+    html[data-theme="dark"] #explore-map .leaflet-tile-pane {
+      filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9);
+    }
     .leaflet-interactive:focus { outline: 3px solid var(--accent); outline-offset: 3px; }
     .chart { width: 100%; min-height: 30rem; }
     .note { color: var(--muted); font-size: 0.92rem; }
@@ -350,7 +353,7 @@
           <p id="explore-ppsft-scope" class="metric-scope"></p>
         </article>
       </div>
-      <p class="note">Map markers show each matching city's median latitude and longitude. Select a marker to filter to that city; select it again or reset to clear the city filter.</p>
+      <p class="note">Map markers show each matching city's median latitude and longitude; hover or tap to see its name. Select a marker to filter to that city, and select it again or reset to clear the city filter. Choosing a campus area zooms in on its matching cities.</p>
       <div id="explore-map" role="application" aria-label="Interactive map of filtered home sales by city"></div>
       <p id="explore-map-message" class="note" aria-live="polite" hidden></p>
     </section>
