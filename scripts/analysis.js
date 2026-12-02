@@ -575,7 +575,9 @@
       number.format(overall.zeroImputedCount) + " rows). Largest city gap: " + citySummary + ".";
 
     var theme = themeColors();
-    var labels = cities.map(function (city) { return cityChartLabel(city.label); });
+    var labels = cities.map(function (city) {
+      return cityChartLabel(city.label) + " · " + percentText(city.missingShare) + " missing";
+    });
     var winner = cities[0];
     var connectingLines = cities.map(function (city) {
       var highlight = isTie(city.gap, winner.gap);
@@ -597,6 +599,8 @@
     var missingData = cities.map(function (city) {
       return [city.label, city.missingShare, city.missingDates, city.sales, city.correctCount];
     });
+    var correctColor = positive[document.documentElement.dataset.theme];
+    var largestGapCities = cities.filter(function (city) { return isTie(city.gap, winner.gap); });
     var traces = connectingLines.concat([
       {
         type: "scatter", mode: "markers", name: "Wrong: blanks as 0",
@@ -610,20 +614,30 @@
         type: "scatter", mode: "markers", name: "Correct: rows with both dates",
         x: cities.map(function (city) { return city.correctMedian; }),
         y: labels,
-        marker: {
-          color: cities.map(function (city) {
-            return isTie(city.gap, winner.gap) ?
-              accent[document.documentElement.dataset.theme] : positive[document.documentElement.dataset.theme];
-          }),
-          size: 10, symbol: "diamond"
-        },
+        marker: { color: correctColor, size: 10, symbol: "diamond" },
         customdata: missingData,
         hovertemplate: "%{customdata[0]}<br>Correct median: %{x:.1f} days<br>Missing either date: %{customdata[2]:,} of %{customdata[3]:,} (%{customdata[1]:.1f}%)<br>Rows with both dates: %{customdata[4]:,}<extra>Correct: both dates</extra>"
+      },
+      {
+        type: "scatter", mode: "markers", name: "Largest city gap",
+        x: largestGapCities.map(function (city) { return city.correctMedian; }),
+        y: largestGapCities.map(function (city) {
+          return cityChartLabel(city.label) + " · " + percentText(city.missingShare) + " missing";
+        }),
+        marker: {
+          color: accent[document.documentElement.dataset.theme],
+          size: 11, symbol: "diamond"
+        },
+        customdata: largestGapCities.map(function (city) {
+          return [city.label, city.missingShare, city.missingDates, city.sales, city.correctCount];
+        }),
+        hovertemplate: "%{customdata[0]}<br>Correct median: %{x:.1f} days<br>Missing either date: %{customdata[2]:,} of %{customdata[3]:,} (%{customdata[1]:.1f}%)<br>Rows with both dates: %{customdata[4]:,}<extra>Largest city gap</extra>",
+        showlegend: false
       }
     ]);
     return plot("insights-p1-chart", traces, Object.assign(
       layoutBase(isCompactScreen() ? 760 : 680, {
-        l: isCompactScreen() ? 115 : 190, r: 28, t: 60, b: 60
+        l: isCompactScreen() ? 150 : 220, r: 28, t: 60, b: 60
       }), {
         showlegend: true,
         legend: { orientation: "h", y: 1.12, x: 0 },
@@ -633,7 +647,7 @@
         },
         yaxis: {
           categoryorder: "array", categoryarray: labels.slice().reverse(),
-          automargin: true, tickfont: { size: isCompactScreen() ? 10 : 12 }
+          automargin: true, tickfont: { size: isCompactScreen() ? 9 : 11 }
         }
       }
     ));
