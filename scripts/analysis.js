@@ -144,6 +144,25 @@
   function campusChartLabel(label) {
     return isCompactScreen() ? campusShortNames[label] || label : label;
   }
+  function salesText(count) {
+    return number.format(count) + (count === 1 ? " sale" : " sales");
+  }
+  function attachMoneyHint(id) {
+    var input = document.getElementById(id);
+    if (!input) { return function () {}; }
+    var hint = document.createElement("span");
+    hint.className = "money-hint";
+    hint.setAttribute("aria-hidden", "true");
+    input.insertAdjacentElement("afterend", hint);
+    function refresh() {
+      var value = Number(input.value);
+      hint.textContent = input.value !== "" && Number.isFinite(value) ? "= " + moneyText(value) : "";
+    }
+    input.addEventListener("input", refresh);
+    input.addEventListener("change", refresh);
+    refresh();
+    return refresh;
+  }
   function cityCountChartLabel(city) {
     return cityChartLabel(city.label) + " · " + number.format(city.count) +
       (city.count === 1 ? " sale" : " sales");
@@ -404,8 +423,8 @@
       };
     });
     var compact = isCompactScreen();
-    return plot("q3-chart", traces, Object.assign(layoutBase(compact ? 690 : 610, { l: 48, r: 48, t: 12, b: 70 }), {
-      xaxis: { type: "category", categoryorder: "array", categoryarray: ["All rows", "Valid prices only"], gridcolor: theme.grid, zerolinecolor: theme.grid },
+    return plot("q3-chart", traces, Object.assign(layoutBase(compact ? 690 : 610, { l: 56, r: 24, t: 12, b: 70 }), {
+      xaxis: { type: "category", categoryorder: "array", categoryarray: ["All rows", "Valid prices only"], range: compact ? [-0.75, 1.75] : [-0.6, 1.6], gridcolor: theme.grid, zerolinecolor: theme.grid },
       yaxis: {
         title: "Mean-price rank (1 = highest)",
         tickmode: "array",
@@ -673,7 +692,7 @@
     var lowestCities = cities.filter(function (city) { return isTie(city.median, lowest); });
     setAnswer("q7-answer", "Lowest median for exactly " + number.format(bedroomCount) +
       " bedrooms: " + lowestCities.map(function (city) {
-        return city.label + " (" + number.format(city.count) + " sales)";
+        return city.label + " (" + salesText(city.count) + ")";
       }).join("; ") + " at " + moneyText(lowest) +
       ". Cities without matching sales are skipped.");
     var theme = themeColors();
@@ -729,7 +748,7 @@
     var shortest = cities[0].median;
     var shortestCities = cities.filter(function (city) { return isTie(city.median, shortest); });
     setAnswer("q8-answer", "Shortest median days on market: " + shortestCities.map(function (city) {
-      return city.label + " (" + number.format(city.count) + " sales)";
+      return city.label + " (" + salesText(city.count) + ")";
     }).join("; ") + " at " + oneDecimal.format(shortest) +
       " days. Every bar uses valid-price sales in the selected inclusive range with both dates recorded.");
     var theme = themeColors();
@@ -780,7 +799,7 @@
       "July", "August", "September", "October", "November", "December"
     ];
     var shortMonthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-    setAnswer("q9-answer", selectedCity + " recorded " + number.format(totalSales) + " sales in " +
+    setAnswer("q9-answer", selectedCity + " recorded " + salesText(totalSales) + " in " +
       selectedYear + ". Busiest: " + busiestMonths.map(function (index) {
         return monthNames[index];
       }).join(", ") + " (" + number.format(busiestCount) + "). Monthly counts: " +
@@ -827,10 +846,10 @@
     }
     if (!distances.length) {
       return showNoMatches("q10-chart", "q10-answer",
-        number.format(matches.length) + " sales match, but none have a recorded campus distance.");
+        salesText(matches.length) + (matches.length === 1 ? " matches" : " match") + ", but none have a recorded campus distance.");
     }
     var medianMiles = median(distances);
-    setAnswer("q10-answer", number.format(matches.length) + " sales match. Their median distance to " +
+    setAnswer("q10-answer", salesText(matches.length) + (matches.length === 1 ? " matches" : " match") + ". Their median distance to " +
       campus + " is " + twoDecimals.format(medianMiles) + " miles.");
     var theme = themeColors();
     return plot("q10-chart", [{
@@ -1041,9 +1060,9 @@
     emptyMessage.textContent = summary.sales ? "" : "No sales match the current filters.";
     var definitions = [
       { key: "sales", value: summary.sales, display: number.format(summary.sales), scope: "valid-price sales" },
-      { key: "price", value: summary.medianPrice, display: Number.isFinite(summary.medianPrice) ? moneyText(summary.medianPrice) : "—", scope: "from " + number.format(summary.sales) + " valid-price sales" },
-      { key: "days", value: summary.medianDays, display: Number.isFinite(summary.medianDays) ? oneDecimal.format(summary.medianDays) + " days" : "—", scope: "from " + number.format(summary.daysCount) + " sales with both dates" },
-      { key: "ppsft", value: summary.medianPpsf, display: Number.isFinite(summary.medianPpsf) ? moneyText(summary.medianPpsf) + " /sq ft" : "—", scope: "from " + number.format(summary.ppsfCount) + " sales with living area > 0 sq ft" }
+      { key: "price", value: summary.medianPrice, display: Number.isFinite(summary.medianPrice) ? moneyText(summary.medianPrice) : "—", scope: "from " + salesText(summary.sales) + " (valid price)" },
+      { key: "days", value: summary.medianDays, display: Number.isFinite(summary.medianDays) ? oneDecimal.format(summary.medianDays) + " days" : "—", scope: "from " + salesText(summary.daysCount) + " with both dates" },
+      { key: "ppsft", value: summary.medianPpsf, display: Number.isFinite(summary.medianPpsf) ? moneyText(summary.medianPpsf) + " /sq ft" : "—", scope: "from " + salesText(summary.ppsfCount) + " with living area > 0 sq ft" }
     ];
     definitions.forEach(function (item) {
       document.getElementById("explore-compare-" + prefix + "-" + item.key).textContent = item.display;
@@ -1117,7 +1136,7 @@
         .filter(Boolean).sort(function (a, b) { return a.localeCompare(b); });
       return Object.assign({
         city: entry[0],
-        campus: campuses.join(", ")
+        campus: campuses.map(campusChartLabel).join(" / ")
       }, summarizeExploreRows(entry[1]));
     });
   }
@@ -1159,7 +1178,7 @@
       var row = document.createElement("tr");
       [
         city.city,
-        city.campus ? city.campus.split(", ").map(campusChartLabel).join(", ") : "—",
+        city.campus || "—",
         number.format(city.sales),
         Number.isFinite(city.medianPrice) ? moneyText(city.medianPrice) : "—",
         Number.isFinite(city.medianDays) ? oneDecimal.format(city.medianDays) + " days" : "—",
@@ -1270,6 +1289,7 @@
   }
 
   function applyExploreFilters(writeAddress) {
+    refreshMoneyHints();
     var state = {
       campus: document.getElementById("explore-campus").value,
       city: document.getElementById("explore-city").value,
@@ -1344,11 +1364,11 @@
     setExploreMetric("explore-sales", number.format(summary.sales),
       "explore-sales-scope", "from all matching valid-price sales");
     setExploreMetric("explore-price", Number.isFinite(summary.medianPrice) ? moneyText(summary.medianPrice) : "—",
-      "explore-price-scope", "from " + number.format(summary.sales) + " matching valid-price sales");
+      "explore-price-scope", "from " + salesText(summary.sales) + " (valid price)");
     setExploreMetric("explore-dom", Number.isFinite(summary.medianDays) ? oneDecimal.format(summary.medianDays) + " days" : "—",
-      "explore-dom-scope", "from " + number.format(summary.daysCount) + " sales with both dates");
+      "explore-dom-scope", "from " + salesText(summary.daysCount) + " with both dates");
     setExploreMetric("explore-ppsft", Number.isFinite(summary.medianPpsf) ? moneyText(summary.medianPpsf) : "—",
-      "explore-ppsft-scope", "from " + number.format(summary.ppsfCount) + " sales with living area > 0 sq ft");
+      "explore-ppsft-scope", "from " + salesText(summary.ppsfCount) + " with living area > 0 sq ft");
     renderExploreComparison(matches);
     renderExploreTable(matches);
     if (!matches.length) {
@@ -1549,6 +1569,8 @@
       renderAllCharts().catch(fail);
     }
   });
+  var moneyHintRefreshers = ["explore-price-min", "explore-price-max", "q8-min-price", "q8-max-price", "q10-budget"].map(attachMoneyHint);
+  function refreshMoneyHints() { (moneyHintRefreshers || []).forEach(function (refresh) { refresh(); }); }
   var filterPanel = document.getElementById("explore-filters");
   var compactFilters = window.matchMedia && window.matchMedia("(max-width: 560px)");
   function syncFilterPanel() {
