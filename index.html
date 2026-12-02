@@ -409,6 +409,17 @@
       color: var(--accent); font-family: var(--heading-font); font-size: 1.15rem; font-style: italic; font-weight: 600;
     }
     ::selection { background: var(--accent); color: var(--surface); }
+
+    /* Design round 4: readability polish */
+    .q-label {
+      color: var(--accent-secondary); font-family: var(--body-font); font-size: 0.78rem;
+      font-style: normal; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase;
+    }
+    .contents a { font-style: normal; }
+    .question > .answer, .question > p { font-size: 1.08rem; }
+    .note { font-size: 0.98rem; }
+    #insights-title ~ .explore-subsection p { font-size: 1.125rem; line-height: 1.7; }
+    #insights-title ~ .explore-subsection p.note { font-size: 1rem; }
   </style>
   <script defer src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -721,48 +732,48 @@
       <p id="explore-map-message" class="note" aria-live="polite" hidden></p>
     </section>
     <section class="question" aria-labelledby="q1-title">
-      <p class="q-label">Q1</p>
+      <p class="q-label">Question 1</p>
       <h2 id="q1-title">Which city has the highest median sale price?</h2>
       <p id="q1-answer" class="answer"></p>
       <div id="q1-chart" class="chart" role="img" aria-label="Bar chart showing each city's median sale price"></div>
     </section>
     <section class="question" aria-labelledby="q2-title">
-      <p class="q-label">Q2</p>
+      <p class="q-label">Question 2</p>
       <h2 id="q2-title">Where does the mean sit furthest above the median?</h2>
       <p class="answer">All sale prices are included for both statistics. The dumbbell chart compares each city’s mean and median; hover for the exact values.</p>
       <p id="q2-answer" class="answer"></p>
       <div id="q2-chart" class="chart" role="img" aria-label="Dumbbell chart comparing each city's mean and median sale price"></div>
     </section>
     <section class="question" aria-labelledby="q3-title">
-      <p class="q-label">Q3</p>
+      <p class="q-label">Question 3</p>
       <h2 id="q3-title">How do cities move when prices are limited to the valid range?</h2>
       <p class="answer">Rankings use mean sale price. Rank 1 is highest; hover over a city to compare its rank and mean in both calculations.</p>
       <p id="q3-answer" class="answer"></p>
       <div id="q3-chart" class="chart" role="img" aria-label="Slope chart comparing city rankings using all sale prices and valid sale prices"></div>
     </section>
     <section class="question" aria-labelledby="q4-title">
-      <p class="q-label">Q4</p>
+      <p class="q-label">Question 4</p>
       <h2 id="q4-title">How did median sale prices change from 2024 to 2025?</h2>
       <p class="answer">Percent change in each campus area’s median sale price, using valid prices from each sale year.</p>
       <p id="q4-answer" class="answer"></p>
       <div id="q4-chart" class="chart" role="img" aria-label="Diverging bar chart showing campus-area median sale-price changes"></div>
     </section>
     <section class="question" aria-labelledby="q5-title">
-      <p class="q-label">Q5</p>
+      <p class="q-label">Question 5</p>
       <h2 id="q5-title">Where are homes on the market longest and shortest?</h2>
       <p class="answer">Median days from listing to contract for valid-price sales with both dates recorded.</p>
       <p id="q5-answer" class="answer"></p>
       <div id="q5-chart" class="chart" role="img" aria-label="Bar chart showing median days on market for each campus area"></div>
     </section>
     <section class="question" aria-labelledby="q6-title">
-      <p class="q-label">Q6</p>
+      <p class="q-label">Question 6</p>
       <h2 id="q6-title">Which campus areas have the highest and lowest tax-to-price ratio?</h2>
       <p class="answer">For each area, total annual tax divided by total sale price. Only valid-price rows with annual tax greater than zero and below 10% of the sale price are included.</p>
       <p id="q6-answer" class="answer"></p>
       <div id="q6-chart" class="chart" role="img" aria-label="Bar chart showing campus-area annual-tax-to-sale-price ratios"></div>
     </section>
     <section class="question" aria-labelledby="q7-title">
-      <p class="q-label">Q7</p>
+      <p class="q-label">Question 7</p>
       <h2 id="q7-title">Which city has the lowest median price for this bedroom count?</h2>
       <div class="controls">
         <div class="control">
@@ -774,7 +785,7 @@
       <div id="q7-chart" class="chart" role="img" aria-label="Bar chart of valid-price city medians for the selected bedroom count"></div>
     </section>
     <section class="question" aria-labelledby="q8-title">
-      <p class="q-label">Q8</p>
+      <p class="q-label">Question 8</p>
       <h2 id="q8-title">Which city has the shortest median days on market in this price range?</h2>
       <p class="note">Only valid prices from $10,000 to $5,000,000 are eligible; both price bounds are inclusive.</p>
       <div class="controls">
@@ -791,7 +802,7 @@
       <div id="q8-chart" class="chart" role="img" aria-label="Bar chart of city median days on market for the selected price range"></div>
     </section>
     <section class="question" aria-labelledby="q9-title">
-      <p class="q-label">Q9</p>
+      <p class="q-label">Question 9</p>
       <h2 id="q9-title">How many sales closed in each month?</h2>
       <p class="note">Counts include every row with a sale date, regardless of sale price.</p>
       <div class="controls">
@@ -808,7 +819,7 @@
       <div id="q9-chart" class="chart" role="img" aria-label="Column chart of monthly sale counts for the selected city and year"></div>
     </section>
     <section class="question" aria-labelledby="q10-title">
-      <p class="q-label">Q10</p>
+      <p class="q-label">Question 10</p>
       <h2 id="q10-title">How far from campus are sales that fit this budget and bedroom minimum?</h2>
       <p class="note">Prices must be valid ($10,000–$5,000,000 inclusive) and at or below your budget.</p>
       <div class="controls">

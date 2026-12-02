@@ -4,8 +4,8 @@
   var MIN_VALID_PRICE = 10_000;
   var MAX_VALID_PRICE = 5_000_000;
   var colors = {
-    light: { text: "#2B211C", muted: "#6E6259", grid: "#E5D8C7", surface: "#FBF7F0", bar: "#7A1F2B" },
-    dark: { text: "#F1E7D8", muted: "#C2B3A4", grid: "#493A32", surface: "#2A211C", bar: "#D7838C" }
+    light: { text: "#2B211C", muted: "#6E6259", grid: "#E5D8C7", surface: "#FBF7F0", bar: "#D2AFA8", mark: "#7A1F2B" },
+    dark: { text: "#F1E7D8", muted: "#C2B3A4", grid: "#493A32", surface: "#2A211C", bar: "#8C6A64", mark: "#D7838C" }
   };
   var accent = { light: "#B5552E", dark: "#E3B45C" };
   var positive = { light: "#6B7A4B", dark: "#A6B981" };
@@ -214,7 +214,7 @@
       height: height,
       paper_bgcolor: "rgba(0,0,0,0)",
       plot_bgcolor: "rgba(0,0,0,0)",
-      font: { color: theme.text, family: '"Source Serif 4", Georgia, serif', size: 13 },
+      font: { color: theme.text, family: '"Source Serif 4", Georgia, serif', size: 14 },
       margin: margin || { l: 220, r: 38, t: 24, b: 55 },
       xaxis: { gridcolor: theme.grid, zerolinecolor: theme.grid, automargin: true },
       yaxis: { gridcolor: theme.grid, zerolinecolor: theme.grid, automargin: true },
@@ -224,6 +224,12 @@
 
   function plot(id, traces, layout) {
     document.getElementById(id).hidden = false;
+    traces.forEach(function (trace) {
+      if (trace.type === "bar" && trace.orientation === "h" && Array.isArray(trace.text)) {
+        trace.text = trace.text.map(function (value) { return value ? "\u2002" + value : value; });
+      }
+    });
+    if (layout && layout.yaxis) { layout.yaxis = Object.assign({ ticklabelstandoff: 10 }, layout.yaxis); }
     return window.Plotly.newPlot(id, traces, layout, {
       responsive: true, displayModeBar: false, displaylogo: false,
       modeBarButtonsToRemove: ["lasso2d", "select2d"]
@@ -378,7 +384,7 @@
     var markers = [
       {
         type: "scatter", mode: "markers", name: "Median", x: data.q2.map(function (city) { return city.allMedian; }),
-        y: labels, marker: { color: theme.bar, size: 10, symbol: "circle" },
+        y: labels, marker: { color: theme.mark, size: 10, symbol: "circle" },
         customdata: data.q2.map(function (city) { return [city.label, city.gap * 100]; }),
         hovertemplate: "%{customdata[0]}<br>Median: %{x:$,.0f}<br>Mean above median: %{customdata[1]:.1f}%<extra>Median</extra>"
       },
@@ -415,7 +421,7 @@
         marker: { color: lineColor, size: city.rankChange ? 9 : 7 },
         text: city.rankChange ? [cityLabel, cityLabel] : ["", ""],
         textposition: ["middle left", "middle right"],
-        textfont: { color: city.rankChange ? accent[document.documentElement.dataset.theme] : theme.muted, size: city.rankChange ? 10 : 8 },
+        textfont: { color: city.rankChange ? accent[document.documentElement.dataset.theme] : theme.muted, size: city.rankChange ? 13 : 11 },
         cliponaxis: false,
         customdata: [[city.label, city.allMean, city.rankAll], [city.label, city.validMean, city.rankValid]],
         hovertemplate: "%{customdata[0]}<br>%{x}<br>Rank: %{customdata[2]}<br>Mean sale price: %{customdata[1]:$,.0f}<extra></extra>",
@@ -625,7 +631,7 @@
         type: "scatter", mode: "markers", name: "Wrong: blanks as 0",
         x: cities.map(function (city) { return city.zeroImputedMedian; }),
         y: labels,
-        marker: { color: theme.bar, size: 9, symbol: "circle" },
+        marker: { color: theme.mark, size: 9, symbol: "circle" },
         customdata: missingData,
         hovertemplate: "%{customdata[0]}<br>Zero-imputed median: %{x:.1f} days<br>Missing either date: %{customdata[2]:,} of %{customdata[3]:,} (%{customdata[1]:.1f}%)<br>Rows included: %{customdata[3]:,}<extra>Wrong: blanks as 0</extra>"
       },
