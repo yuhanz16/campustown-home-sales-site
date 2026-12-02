@@ -1338,6 +1338,7 @@
       number.format(matches.length) + " of " + number.format(exploreValidPriceCount) +
       " valid-price sales match, " + number.format(activeCount) +
       (activeCount === 1 ? " filter on." : " filters on.");
+    document.getElementById("explore-filter-summary").textContent = number.format(activeCount) + " on";
 
     var summary = summarizeExploreRows(matches);
     setExploreMetric("explore-sales", number.format(summary.sales),
@@ -1548,6 +1549,15 @@
       renderAllCharts().catch(fail);
     }
   });
+  var filterPanel = document.getElementById("explore-filters");
+  var compactFilters = window.matchMedia && window.matchMedia("(max-width: 560px)");
+  function syncFilterPanel() {
+    filterPanel.open = !(compactFilters && compactFilters.matches);
+  }
+  syncFilterPanel();
+  if (compactFilters && compactFilters.addEventListener) {
+    compactFilters.addEventListener("change", syncFilterPanel);
+  }
   var resizeTimer;
   window.addEventListener("resize", function () {
     window.clearTimeout(resizeTimer);
