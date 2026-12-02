@@ -520,6 +520,139 @@
     }));
   }
 
+  function qualityStats(rows) {
+    var days = [];
+    var zeroImputedDays = [];
+    var missingDates = 0;
+    rows.forEach(function (row) {
+      var missing = !row.list_date || !row.contract_date;
+      if (missing) {
+        missingDates += 1;
+        zeroImputedDays.push(0);
+        return;
+      }
+      var duration = daysBetween(row.list_date, row.contract_date);
+      if (Number.isFinite(duration)) {
+        days.push(duration);
+        zeroImputedDays.push(duration);
+      }
+    });
+    return {
+      sales: rows.length,
+      missingDates: missingDates,
+      missingShare: rows.length ? missingDates / rows.length * 100 : NaN,
+      correctMedian: median(days),
+      correctCount: days.length,
+      zeroImputedMedian: median(zeroImputedDays),
+      zeroImputedCount: zeroImputedDays.length,
+      gap: Math.abs(median(days) - median(zeroImputedDays))
+    };
+  }
+
+  function renderInsights(rows) {
+    var validRows = rows.filter(function (row) { return isValidPrice(numeric(row.sale_price)); });
+    var overall = qualityStats(validRows);
+    var cities = Array.from(groupRows(validRows, cityName), function (entry) {
+      return Object.assign({ label: entry[0] }, qualityStats(entry[1]));
+    }).sort(function (left, right) {
+      return right.gap - left.gap || left.label.localeCompare(right.label);
+    });
+    var largestGap = cities[0];
+    var leaders = cities.filter(function (city) { return isTie(city.gap, largestGap.gap); });
+    var citySummary = leaders.map(function (city) {
+      return city.label + " (gap " + oneDecimal.format(city.gap) + " days; " +
+        percentText(city.missingShare) + " missing either date; correct " +
+        oneDecimal.format(city.correctMedian) + " vs zero-imputed " +
+        oneDecimal.format(city.zeroImputedMedian) + " days)";
+    }).join("; ");
+    document.getElementById("insights-p1-summary").textContent =
+      "Across " + number.format(overall.sales) + " valid-price sales, " +
+      number.format(overall.missingDates) + " (" + percentText(overall.missingShare) +
+      ") are missing a list date or contract date. The correct overall median is " +
+      oneDecimal.format(overall.correctMedian) + " days (" +
+      number.format(overall.correctCount) + " rows with both dates); treating missing dates as zero gives " +
+      oneDecimal.format(overall.zeroImputedMedian) + " days (" +
+      number.format(overall.zeroImputedCount) + " rows). Largest city gap: " + citySummary + ".";
+
+    var theme = themeColors();
+    var labels = cities.map(function (city) {
+      return cityChartLabel(city.label) + " · " + percentText(city.missingShare) + " missing";
+    });
+    var winner = cities[0];
+    var connectingLines = cities.map(function (city) {
+      var highlight = isTie(city.gap, winner.gap);
+      return {
+        type: "scatter",
+        mode: "lines",
+        x: [city.zeroImputedMedian, city.correctMedian],
+        y: [cityChartLabel(city.label), cityChartLabel(city.label)],
+        line: {
+          color: highlight ? accent[document.documentElement.dataset.theme] : theme.grid,
+          width: highlight ? 3 : 2
+        },
+        customdata: [[city.label, city.missingShare, city.missingDates, city.sales, city.correctCount],
+          [city.label, city.missingShare, city.missingDates, city.sales, city.correctCount]],
+        hovertemplate: "%{customdata[0]}<br>Median days: %{x:.1f}<br>Missing either date: %{customdata[2]:,} of %{customdata[3]:,} (%{customdata[1]:.1f}%)<br>Rows with both dates: %{customdata[4]:,}<extra></extra>",
+        showlegend: false
+      };
+    });
+    var missingData = cities.map(function (city) {
+      return [city.label, city.missingShare, city.missingDates, city.sales, city.correctCount];
+    });
+    var correctColor = positive[document.documentElement.dataset.theme];
+    var largestGapCities = cities.filter(function (city) { return isTie(city.gap, winner.gap); });
+    var traces = connectingLines.concat([
+      {
+        type: "scatter", mode: "markers", name: "Wrong: blanks as 0",
+        x: cities.map(function (city) { return city.zeroImputedMedian; }),
+        y: labels,
+        marker: { color: theme.bar, size: 9, symbol: "circle" },
+        customdata: missingData,
+        hovertemplate: "%{customdata[0]}<br>Zero-imputed median: %{x:.1f} days<br>Missing either date: %{customdata[2]:,} of %{customdata[3]:,} (%{customdata[1]:.1f}%)<br>Rows included: %{customdata[3]:,}<extra>Wrong: blanks as 0</extra>"
+      },
+      {
+        type: "scatter", mode: "markers", name: "Correct: rows with both dates",
+        x: cities.map(function (city) { return city.correctMedian; }),
+        y: labels,
+        marker: { color: correctColor, size: 10, symbol: "diamond" },
+        customdata: missingData,
+        hovertemplate: "%{customdata[0]}<br>Correct median: %{x:.1f} days<br>Missing either date: %{customdata[2]:,} of %{customdata[3]:,} (%{customdata[1]:.1f}%)<br>Rows with both dates: %{customdata[4]:,}<extra>Correct: both dates</extra>"
+      },
+      {
+        type: "scatter", mode: "markers", name: "Largest city gap",
+        x: largestGapCities.map(function (city) { return city.correctMedian; }),
+        y: largestGapCities.map(function (city) {
+          return cityChartLabel(city.label) + " · " + percentText(city.missingShare) + " missing";
+        }),
+        marker: {
+          color: accent[document.documentElement.dataset.theme],
+          size: 11, symbol: "diamond"
+        },
+        customdata: largestGapCities.map(function (city) {
+          return [city.label, city.missingShare, city.missingDates, city.sales, city.correctCount];
+        }),
+        hovertemplate: "%{customdata[0]}<br>Correct median: %{x:.1f} days<br>Missing either date: %{customdata[2]:,} of %{customdata[3]:,} (%{customdata[1]:.1f}%)<br>Rows with both dates: %{customdata[4]:,}<extra>Largest city gap</extra>",
+        showlegend: false
+      }
+    ]);
+    return plot("insights-p1-chart", traces, Object.assign(
+      layoutBase(isCompactScreen() ? 760 : 680, {
+        l: isCompactScreen() ? 150 : 220, r: 28, t: 60, b: 60
+      }), {
+        showlegend: true,
+        legend: { orientation: "h", y: 1.12, x: 0 },
+        xaxis: {
+          title: "Median days from listing to contract",
+          rangemode: "tozero", gridcolor: theme.grid, zerolinecolor: theme.grid
+        },
+        yaxis: {
+          categoryorder: "array", categoryarray: labels.slice().reverse(),
+          automargin: true, tickfont: { size: isCompactScreen() ? 9 : 11 }
+        }
+      }
+    ));
+  }
+
   function updateQ7(rows) {
     var bedroomCount = readNumberInput("q7-bedrooms");
     if (!Number.isInteger(bedroomCount)) {
@@ -1386,6 +1519,7 @@
   function renderAllCharts() {
     return Promise.all([
       render(window.analysisData),
+      renderInsights(window.analysisRows),
       renderDynamicQuestions(window.analysisRows)
     ]);
   }
@@ -1438,7 +1572,7 @@
       window.analysisRows = rows;
       window.analysisData = computeQuestions(rows);
       setupExplore(rows);
-      return Promise.all([render(window.analysisData), setupDynamicQuestions(rows)]).then(function () {
+      return Promise.all([render(window.analysisData), renderInsights(rows), setupDynamicQuestions(rows)]).then(function () {
         status.textContent = "Loaded " + number.format(rows.length) + " sale rows. All answers are calculated from the data in your browser.";
         window.setTimeout(function () { status.hidden = true; }, 1800);
       });
