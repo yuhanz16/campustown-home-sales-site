@@ -579,13 +579,13 @@
       return cityChartLabel(city.label) + " · " + percentText(city.missingShare) + " missing";
     });
     var winner = cities[0];
-    var connectingLines = cities.map(function (city) {
+    var connectingLines = cities.map(function (city, index) {
       var highlight = isTie(city.gap, winner.gap);
       return {
         type: "scatter",
         mode: "lines",
         x: [city.zeroImputedMedian, city.correctMedian],
-        y: [cityChartLabel(city.label), cityChartLabel(city.label)],
+        y: [labels[index], labels[index]],
         line: {
           color: highlight ? accent[document.documentElement.dataset.theme] : theme.grid,
           width: highlight ? 3 : 2
@@ -642,7 +642,7 @@
         showlegend: true,
         legend: { orientation: "h", y: 1.12, x: 0 },
         xaxis: {
-          title: "Median days from listing to contract",
+          title: "Median days on market",
           rangemode: "tozero", gridcolor: theme.grid, zerolinecolor: theme.grid
         },
         yaxis: {
