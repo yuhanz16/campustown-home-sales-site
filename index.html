@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>College-town home sales | Q1–Q10</title>
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23F6EFE3'/%3E%3Cpath d='M12 30 32 13l20 17v21H39V38H25v13H12z' fill='%237A1F2B'/%3E%3Crect x='25' y='38' width='14' height='13' fill='%23B5552E'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600;8..60,700&display=swap" rel="stylesheet">
@@ -399,6 +399,16 @@
       .masthead { padding: 1rem 0 0.9rem; }
       .contents-inner { gap: 1.1rem; }
     }
+
+    /* Design round 3: finishing touches */
+    .money-hint { color: var(--muted); font-size: 0.78rem; font-variant-numeric: tabular-nums; min-height: 1.1em; }
+    .compare-empty:empty { display: none; }
+    footer { margin-top: 1rem; padding: 2rem 0 3rem; border-top: 3px double var(--line); text-align: center; }
+    footer .wrap > p { max-width: 46rem; margin-left: auto; margin-right: auto; }
+    .footer-mark {
+      color: var(--accent); font-family: var(--heading-font); font-size: 1.15rem; font-style: italic; font-weight: 600;
+    }
+    ::selection { background: var(--accent); color: var(--surface); }
   </style>
   <script defer src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -852,8 +862,10 @@
 
   <footer>
     <div class="wrap">
+      <p class="footer-mark">College-town home sales · A data story</p>
       <p>Data: College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
       <p>All figures are computed in this page from <code>data/college_town_home_sales.csv</code>. Source values are as reported by the collection source, not independently verified against county records. <a href="https://github.com/yuhanz16/campustown-home-sales-site/blob/main/docs/data_description_sheet.md">Read the data description and caveats</a>.</p>
+      <p>Built by directing coding agents (GitHub Copilot and Claude Code) and checking every change against an independent calculation. <a href="https://github.com/yuhanz16/campustown-home-sales-site">View the source on GitHub</a>.</p>
     </div>
   </footer>
 </body>
