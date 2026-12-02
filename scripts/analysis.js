@@ -35,7 +35,7 @@
     "University of California, Davis": "UC Davis",
     "University of Florida": "Florida",
     "University of Georgia": "Georgia",
-    "University of Illinois Urbana-Champaign": "Illinois",
+    "University of Illinois Urbana-Champaign": "UIUC",
     "University of Michigan": "Michigan",
     "University of Virginia": "Virginia",
     "University of Wisconsin-Madison": "Wisconsin"
@@ -904,6 +904,8 @@
 
   function renderExploreComparePlace(prefix, place, summary) {
     document.getElementById("explore-compare-" + prefix + "-name").textContent = place;
+    var emptyMessage = document.getElementById("explore-compare-" + prefix + "-empty");
+    emptyMessage.textContent = summary.sales ? "" : "No sales match the current filters.";
     var definitions = [
       { key: "sales", value: summary.sales, display: number.format(summary.sales), scope: "valid-price sales" },
       { key: "price", value: summary.medianPrice, display: Number.isFinite(summary.medianPrice) ? moneyText(summary.medianPrice) : "—", scope: "from " + number.format(summary.sales) + " valid-price sales" },
@@ -1024,7 +1026,7 @@
       var row = document.createElement("tr");
       [
         city.city,
-        city.campus || "—",
+        city.campus ? city.campus.split(", ").map(campusChartLabel).join(", ") : "—",
         number.format(city.sales),
         Number.isFinite(city.medianPrice) ? moneyText(city.medianPrice) : "—",
         Number.isFinite(city.medianDays) ? oneDecimal.format(city.medianDays) + " days" : "—",
