@@ -1,41 +1,90 @@
-# College-town Home Sales
+# What do home sales tell us?
 
-## What this site is for
+**A data story about housing near 11 U.S. college campuses.**
 
-This site analyzes home sales across 18 cities and 11 campus areas. It answers ten questions about city prices, yearly changes, days on market, annual property tax relative to sale price, and visitor-selected housing filters. It is written for students, families, and university staff comparing housing markets near campus.
+👉 **Visit the site: https://yuhanz16.github.io/campustown-home-sales-site/**
 
-## Live site
+This site looks at 35,442 home sales in 18 college towns, from Davis, CA to Charlottesville, VA. It is for students, families, and university staff who want to compare housing markets near campus. Every number is calculated in your browser from the raw sales data, so you can change the settings and watch the answers update.
 
-https://yuhanz16.github.io/campustown-home-sales-site/
+## What you can find out
 
-## Data notes and calculation rules
+**Ten questions, each with a written answer and a chart:**
 
-- **Source:** College-town home sales dataset v1.0, 35,442 sales dated March 2023 to March 2026.
-- **Price rule:** Valid `sale_price` is $10,000 to $5,000,000 inclusive. Q2 explicitly uses all rows without a price rule.
-- **Grouping:** A city is `city` and `state` together; a campus area is the `university` field.
-- **Sale identity:** Rows are counted by `listing_id`; repeated addresses are not deduplicated.
-- **Dates:** Sale year comes from `sale_date`. Days on market is `contract_date` minus `list_date`, only when both dates are present.
-- **Other caveats:** `home_type` is unreliable. `tax_assessed_value` is not the sale price. Missing listing dates are not random. See the [data description sheet](docs/data_description_sheet.md).
+| | Question |
+|---|---|
+| Q1 | Which city has the highest median sale price? |
+| Q2 | Where does the average sit furthest above the median, and which sales cause it? |
+| Q3 | How do city rankings move once impossible prices are removed? |
+| Q4 | How did median prices change from 2024 to 2025 in each campus area? |
+| Q5 | Where do homes sit on the market longest and shortest? |
+| Q6 | Which campus areas have the highest and lowest property tax relative to price? |
+| Q7 | Which city is cheapest for the number of bedrooms you choose? |
+| Q8 | Which city sells fastest in the price range you choose? |
+| Q9 | Which month was busiest for a city and year you choose? |
+| Q10 | How far from campus are homes that fit your budget and bedroom minimum? |
 
-## Questions and calculations
+**A few things the data shows:**
 
-Q1 compares each city's median valid-price sale. Q2 compares each city's mean and median using all rows, and names the high-price sales behind the largest gap. Q3 ranks city means using all rows and valid prices only. Q4 compares the valid-price median for 2024 and 2025 by campus area. Q5 reports the median days on market for valid-price rows with both dates. Q6 divides total annual tax by total sale price for valid-price rows whose tax is greater than zero and less than 10% of sale price.
+- Davis, CA has the highest median sale price ($889,000); Urbana, IL has the lowest ($229,900).
+- One $81.5 million sale in Athens, GA pulls its average far above its median, which is why the site uses medians by default.
+- About 1 in 5 sales is missing a listing or contract date. Counting those blanks as "0 days" would cut the typical time on market from 11 days to 6. The Insights section shows this city by city.
 
-Q7 compares city medians and counts for the selected exact bedroom count, using valid prices. Q8 compares city median days on market for sales inside the visitor's inclusive price range, still limited to valid prices and rows with both dates. Q9 counts sales by month for the selected city and year, including all prices and only rows with a sale date. Q10 shows the median campus distance and histogram for the selected campus, maximum budget, and minimum bedroom count, using valid prices.
+## How to use the site
 
-The Explore section filters the valid-price sales by campus area, city, sale year, exact bedroom count, price, campus distance, year built, basement, and fireplace. It reports the matching count, median sale price, median days on market, and median price per square foot, plus a Leaflet map with one median-coordinate marker per matching city. Its settings, including the selected city, are shareable through the page URL. These filters do not affect Q1–Q6 or the independent controls for Q7–Q10. Blank basement and fireplace values are treated as unknown, not no; full distance and year-built ranges do not filter.
+- **Explore:** filter sales by campus area, city, year, bedrooms, price, distance from campus, year built, basement, and fireplace. The key numbers, map, two-place comparison, and sortable table all follow your filters.
+- **Share a view:** your Explore filters are saved in the page address. Use **Copy link to this view** to send someone exactly what you see.
+- **Compare two places:** pick two cities or two campus areas and see them side by side.
+- **Map:** tap a city's marker to filter to it; tap it again to clear.
+- **Questions 7–10** have their own controls, separate from Explore.
+- **Light or dark mode:** use the button in the top corner. The site also works on a phone, where the filters fold into a panel so the results come first.
 
-Explore also compares two selected cities or campus areas using the active filters and shows a sortable, per-city results table from the same matching valid-price sales. Both include the median days on market only for rows with both dates and median price per square foot only for rows with positive living area.
+## How the numbers are calculated
 
-All answers and charts run in the browser from the source CSV and recompute when settings change; no precomputed analysis file is used.
+- **Valid prices:** a sale counts when its price is $10,000 to $5,000,000, inclusive. Q2 and Q9 use all rows, and Q3 compares both.
+- **Places:** a city includes its state ("Champaign, IL"). A campus area is the university the sale is assigned to.
+- **Each row is one sale,** identified by `listing_id`. Sales that share an address are kept, because the same home can sell more than once.
+- **Days on market** is the contract date minus the list date, only for sales that have both dates.
+- **Missing values** are never treated as zero or "no". Blank basement or fireplace values show as Unknown, and a living area of 0 is left out of price per square foot.
+- **Ties** are always reported in full; Q5, for example, has a four-way tie.
 
-## Tools we used
+The full rules are in the site's **Data and methods** section, and the dataset's known problems are listed in the [data description sheet](docs/data_description_sheet.md).
 
-- Plain HTML, CSS, and JavaScript
-- Plotly.js, loaded from its CDN, for interactive charts with tooltips and theme-aware styling
-- Leaflet, loaded from its CDN, for the interactive Explore map using attributed OpenStreetMap tiles; dark mode styles only the tile pane, leaving markers unchanged
-- GitHub Pages and GitHub Actions for publishing
+## How this site was built
 
-## Citation
+The site was built by directing AI coding agents and checking their work:
+
+- **Part 1:** Claude Code (on the web) and GitHub Copilot built the first city-price page.
+- **Part 2:** the GitHub Copilot cloud agent (Copilot Auto) built the ten questions, Explore, the map, comparison, table, Insights, and the first design round. When the monthly Copilot quota ran out, the later design rounds were built locally with Claude Code.
+- **Checking:** every pull request was checked against an independent pandas calculation and viewed in a real browser at phone and desktop widths before merging. `AGENT_LOG.md` records the prompts and what went wrong along the way.
+
+**Technology:** plain HTML, CSS, and JavaScript; [Plotly.js](https://plotly.com/javascript/) for charts; [Leaflet](https://leafletjs.com/) with OpenStreetMap tiles for the map; Google Fonts (Playfair Display and Source Serif 4); hosted on GitHub Pages.
+
+## Run it yourself
+
+The site needs a small local web server, because the page loads the CSV file:
+
+```bash
+git clone https://github.com/yuhanz16/campustown-home-sales-site.git
+cd campustown-home-sales-site
+python3 -m http.server 8000
+```
+
+Then open http://localhost:8000. An internet connection is needed for the chart, map, and font libraries.
+
+## What's in this repository
+
+| Path | What it is |
+|---|---|
+| `index.html` | The page: layout, styles, and text |
+| `scripts/analysis.js` | All calculations, charts, filters, and the map |
+| `data/college_town_home_sales.csv` | The source data the site reads (also provided as `.xlsx`, `.parquet`, `.sqlite`, and `.duckdb`) |
+| `docs/data_description_sheet.md` | Column definitions and known data problems |
+| `AGENTS.md` | Instructions given to the coding agents |
+| `AGENT_LOG.md` | A log of prompts, results, and fixes |
+| `scripts/make_city_median_prices.py`, `data/city_median_sale_prices.csv` | Left over from Part 1; the current site does not use them |
+
+## Data citation
 
 College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.
+
+Source values are as reported by the collection source and have not been checked against county records.
