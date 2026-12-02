@@ -252,6 +252,7 @@
     }
     .leaflet-interactive:focus { outline: 3px solid var(--accent); outline-offset: 3px; }
     .chart { width: 100%; min-height: 30rem; }
+    #insights-p1-chart { min-height: 38rem; }
     .note { color: var(--muted); font-size: 0.92rem; }
     footer { padding: 1.5rem 0 2.5rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9rem; }
     a { color: var(--accent); }
@@ -259,6 +260,7 @@
       .wrap { width: min(100% - 1rem, 76rem); }
       .topline { align-items: flex-start; }
       .chart { min-height: 34rem; }
+      #insights-p1-chart { min-height: 58rem; }
       .question { padding: 1rem 0.65rem; }
       .key-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .compare-grid { gap: 0.5rem; }
@@ -681,6 +683,20 @@
       </div>
       <p id="q10-answer" class="answer" aria-live="polite"></p>
       <div id="q10-chart" class="chart" role="img" aria-label="Histogram of miles to campus for matching sales with the median marked"></div>
+    </section>
+    <section class="question" aria-labelledby="insights-title">
+      <p class="q-label">Insights</p>
+      <h2 id="insights-title">Insights</h2>
+      <section class="explore-subsection" aria-labelledby="insights-p1-title">
+        <h3 id="insights-p1-title">P1 — Missing dates and days on market</h3>
+        <p id="insights-p1-summary" class="answer" aria-live="polite"></p>
+        <p class="note">Valid-price sales only. The correct median uses rows with both dates; the incorrect comparison includes missing dates as zero days. The chart is sorted by the difference between those medians.</p>
+        <div id="insights-p1-chart" class="chart" role="img" aria-label="Before and after chart comparing correct and zero-imputed median days on market by city, with missing-date share"></div>
+      </section>
+      <section class="explore-subsection" aria-labelledby="insights-agent-title">
+        <h3 id="insights-agent-title">P2 — Working with an agent</h3>
+        <p id="insights-agent-placeholder">Written by the site author.</p>
+      </section>
     </section>
     <section class="question" aria-labelledby="methods-title">
       <p class="q-label">Methods</p>
