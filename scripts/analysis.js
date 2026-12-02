@@ -7,9 +7,9 @@
     light: { text: "#2B211C", muted: "#6E6259", grid: "#E5D8C7", surface: "#FBF7F0", bar: "#7A1F2B" },
     dark: { text: "#F1E7D8", muted: "#C2B3A4", grid: "#493A32", surface: "#2A211C", bar: "#D7838C" }
   };
-  var accent = { light: "#B5552E", dark: "#E08A5F" };
+  var accent = { light: "#B5552E", dark: "#E3B45C" };
   var positive = { light: "#6B7A4B", dark: "#A6B981" };
-  var negative = { light: "#B5552E", dark: "#E08A5F" };
+  var negative = { light: "#6B7A4B", dark: "#A6B981" };
   var money = new Intl.NumberFormat("en-US", {
     style: "currency", currency: "USD", maximumFractionDigits: 0
   });
