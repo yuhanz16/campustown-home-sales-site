@@ -123,6 +123,59 @@
     .metric-label { margin: 0; color: var(--muted); font-size: 0.9rem; font-weight: 650; }
     .metric-value { margin: 0.15rem 0; font-size: 1.45rem; font-weight: 780; font-variant-numeric: tabular-nums; }
     .metric-scope { margin: 0; color: var(--muted); font-size: 0.8rem; }
+    .explore-subsection { margin-top: 1.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+    .compare-controls { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+    .compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+    .compare-place {
+      min-width: 0;
+      padding: 0.85rem;
+      border: 1px solid var(--line);
+      border-radius: 0.65rem;
+      overflow-wrap: anywhere;
+    }
+    .compare-place h4 { min-height: 2.6em; margin: 0 0 0.5rem; font-size: 1.05rem; }
+    .compare-metric { padding: 0.55rem 0; border-top: 1px solid var(--line); }
+    .compare-metric dt { color: var(--muted); font-size: 0.82rem; }
+    .compare-metric dd:not(.compare-scope):not(.compare-badge) { margin: 0.1rem 0; font-size: 1.08rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+    .compare-metric dd.compare-scope { margin: 0; color: var(--muted); font-size: 0.75rem; font-weight: 400; }
+    .compare-higher { color: var(--accent); }
+    .compare-metric dd.compare-badge { display: block; min-height: 1rem; margin: 0; color: var(--accent); font-size: 0.72rem; font-weight: 800; text-transform: uppercase; }
+    .compare-metric dd.compare-badge.tie { color: var(--muted); }
+    .compare-empty { min-height: 2.5em; margin: 0 0 0.5rem; color: var(--muted); font-size: 0.82rem; }
+    .explore-table-scroll {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      border: 1px solid var(--line);
+      border-radius: 0.65rem;
+      -webkit-overflow-scrolling: touch;
+    }
+    .explore-table-scroll:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    .explore-table { width: max-content; min-width: 58rem; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+    .explore-table th, .explore-table td { padding: 0.65rem 0.75rem; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+    .explore-table th { position: sticky; top: 0; z-index: 1; background: var(--page); }
+    .explore-table th:first-child, .explore-table td:first-child { position: sticky; left: 0; z-index: 2; background: var(--surface); }
+    .explore-table th:first-child { z-index: 3; background: var(--page); }
+    .explore-table tbody tr:last-child td { border-bottom: 0; }
+    button.sort-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      border: 0;
+      border-radius: 0.25rem;
+      padding: 0.1rem;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      font-weight: 750;
+      white-space: nowrap;
+    }
+    .sort-icon { width: 1rem; height: 1rem; flex: none; }
+    .sort-icon path { fill: var(--muted); }
+    .sort-icon[data-direction="ascending"] .sort-up,
+    .sort-icon[data-direction="descending"] .sort-down { fill: var(--accent); }
+    .days-note { color: var(--muted); font-size: 0.75rem; font-weight: 400; }
     .range-field { min-width: 0; }
     .range-heading { display: flex; justify-content: space-between; gap: 0.5rem; }
     .range-heading label { color: var(--muted); font-size: 0.92rem; font-weight: 650; }
@@ -208,8 +261,20 @@
       .chart { min-height: 34rem; }
       .question { padding: 1rem 0.65rem; }
       .key-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .compare-grid { gap: 0.5rem; }
+      .compare-place { padding: 0.6rem; }
       #explore-map { height: 22rem; }
       .explore-controls { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (min-width: 561px) and (max-width: 1100px) {
+      .explore-table { width: 100%; min-width: 0; table-layout: fixed; }
+      .explore-table th, .explore-table td { padding: 0.5rem 0.35rem; white-space: normal; overflow-wrap: anywhere; }
+      .explore-table th:nth-child(1) { width: 16%; }
+      .explore-table th:nth-child(2) { width: 23%; }
+      .explore-table th:nth-child(3) { width: 9%; }
+      .explore-table th:nth-child(4), .explore-table th:nth-child(5), .explore-table th:nth-child(6) { width: 17.33%; }
+      button.sort-button { gap: 0.15rem; font-size: 0.82rem; white-space: normal; }
+      .sort-icon { width: 0.85rem; height: 0.85rem; }
     }
   </style>
   <script defer src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
@@ -353,6 +418,158 @@
           <p id="explore-ppsft-scope" class="metric-scope"></p>
         </article>
       </div>
+      <section class="explore-subsection" aria-labelledby="explore-compare-title">
+        <h3 id="explore-compare-title">Compare two places</h3>
+        <p class="note">Compare cities or campus areas using the current Explore filters. All four measures use valid-price sales; missing dates and nonpositive living area are excluded from their respective medians.</p>
+        <div class="controls compare-controls">
+          <div class="control">
+            <label for="explore-compare-kind">Place type</label>
+            <select id="explore-compare-kind">
+              <option value="city">City</option>
+              <option value="campus">Campus area</option>
+            </select>
+          </div>
+          <div class="control">
+            <label for="explore-compare-a">Place A</label>
+            <select id="explore-compare-a"></select>
+          </div>
+          <div class="control">
+            <label for="explore-compare-b">Place B</label>
+            <select id="explore-compare-b"></select>
+          </div>
+        </div>
+        <p id="explore-compare-message" class="note" aria-live="polite"></p>
+        <div class="compare-grid">
+          <article class="compare-place" aria-labelledby="explore-compare-a-name">
+            <h4 id="explore-compare-a-name"></h4>
+            <p id="explore-compare-a-empty" class="compare-empty" aria-live="polite"></p>
+            <dl class="compare-metrics">
+              <div class="compare-metric">
+                <dt>Sales</dt>
+                <dd id="explore-compare-a-sales"></dd>
+                <dd id="explore-compare-a-sales-badge" class="compare-badge"></dd>
+                <dd id="explore-compare-a-sales-scope" class="compare-scope"></dd>
+              </div>
+              <div class="compare-metric">
+                <dt>Median sale price</dt>
+                <dd id="explore-compare-a-price"></dd>
+                <dd id="explore-compare-a-price-badge" class="compare-badge"></dd>
+                <dd id="explore-compare-a-price-scope" class="compare-scope"></dd>
+              </div>
+              <div class="compare-metric">
+                <dt>Median days on market <span class="days-note">(more days means slower sales)</span></dt>
+                <dd id="explore-compare-a-days"></dd>
+                <dd id="explore-compare-a-days-badge" class="compare-badge"></dd>
+                <dd id="explore-compare-a-days-scope" class="compare-scope"></dd>
+              </div>
+              <div class="compare-metric">
+                <dt>Median price per square foot</dt>
+                <dd id="explore-compare-a-ppsft"></dd>
+                <dd id="explore-compare-a-ppsft-badge" class="compare-badge"></dd>
+                <dd id="explore-compare-a-ppsft-scope" class="compare-scope"></dd>
+              </div>
+            </dl>
+          </article>
+          <article class="compare-place" aria-labelledby="explore-compare-b-name">
+            <h4 id="explore-compare-b-name"></h4>
+            <p id="explore-compare-b-empty" class="compare-empty" aria-live="polite"></p>
+            <dl class="compare-metrics">
+              <div class="compare-metric">
+                <dt>Sales</dt>
+                <dd id="explore-compare-b-sales"></dd>
+                <dd id="explore-compare-b-sales-badge" class="compare-badge"></dd>
+                <dd id="explore-compare-b-sales-scope" class="compare-scope"></dd>
+              </div>
+              <div class="compare-metric">
+                <dt>Median sale price</dt>
+                <dd id="explore-compare-b-price"></dd>
+                <dd id="explore-compare-b-price-badge" class="compare-badge"></dd>
+                <dd id="explore-compare-b-price-scope" class="compare-scope"></dd>
+              </div>
+              <div class="compare-metric">
+                <dt>Median days on market <span class="days-note">(more days means slower sales)</span></dt>
+                <dd id="explore-compare-b-days"></dd>
+                <dd id="explore-compare-b-days-badge" class="compare-badge"></dd>
+                <dd id="explore-compare-b-days-scope" class="compare-scope"></dd>
+              </div>
+              <div class="compare-metric">
+                <dt>Median price per square foot</dt>
+                <dd id="explore-compare-b-ppsft"></dd>
+                <dd id="explore-compare-b-ppsft-badge" class="compare-badge"></dd>
+                <dd id="explore-compare-b-ppsft-scope" class="compare-scope"></dd>
+              </div>
+            </dl>
+          </article>
+        </div>
+      </section>
+      <section class="explore-subsection" aria-labelledby="explore-table-title">
+        <h3 id="explore-table-title">Sales by city</h3>
+        <p id="explore-table-count" class="note" aria-live="polite"></p>
+        <p id="explore-table-message" class="note" aria-live="polite" hidden></p>
+        <div class="explore-table-scroll" tabindex="0" role="region" aria-label="Sortable filtered sales by city table">
+          <table class="explore-table">
+            <thead>
+              <tr>
+                <th scope="col" aria-sort="ascending">
+                  <button class="sort-button" type="button" data-sort-key="city">
+                    City
+                    <svg class="sort-icon" data-direction="ascending" viewBox="0 0 16 16" aria-hidden="true">
+                      <path class="sort-up" d="M8 2 13 7H3Z"></path>
+                      <path class="sort-down" d="m3 9 10 0-5 5Z"></path>
+                    </svg>
+                  </button>
+                </th>
+                <th scope="col" aria-sort="none">
+                  <button class="sort-button" type="button" data-sort-key="campus">
+                    Campus area
+                    <svg class="sort-icon" data-direction="none" viewBox="0 0 16 16" aria-hidden="true">
+                      <path class="sort-up" d="M8 2 13 7H3Z"></path>
+                      <path class="sort-down" d="m3 9 10 0-5 5Z"></path>
+                    </svg>
+                  </button>
+                </th>
+                <th scope="col" aria-sort="none">
+                  <button class="sort-button" type="button" data-sort-key="sales">
+                    Sales
+                    <svg class="sort-icon" data-direction="none" viewBox="0 0 16 16" aria-hidden="true">
+                      <path class="sort-up" d="M8 2 13 7H3Z"></path>
+                      <path class="sort-down" d="m3 9 10 0-5 5Z"></path>
+                    </svg>
+                  </button>
+                </th>
+                <th scope="col" aria-sort="none">
+                  <button class="sort-button" type="button" data-sort-key="medianPrice">
+                    Median sale price
+                    <svg class="sort-icon" data-direction="none" viewBox="0 0 16 16" aria-hidden="true">
+                      <path class="sort-up" d="M8 2 13 7H3Z"></path>
+                      <path class="sort-down" d="m3 9 10 0-5 5Z"></path>
+                    </svg>
+                  </button>
+                </th>
+                <th scope="col" aria-sort="none">
+                  <button class="sort-button" type="button" data-sort-key="medianDays">
+                    Median days on market
+                    <svg class="sort-icon" data-direction="none" viewBox="0 0 16 16" aria-hidden="true">
+                      <path class="sort-up" d="M8 2 13 7H3Z"></path>
+                      <path class="sort-down" d="m3 9 10 0-5 5Z"></path>
+                    </svg>
+                  </button>
+                </th>
+                <th scope="col" aria-sort="none">
+                  <button class="sort-button" type="button" data-sort-key="medianPpsf">
+                    Median price per sq ft
+                    <svg class="sort-icon" data-direction="none" viewBox="0 0 16 16" aria-hidden="true">
+                      <path class="sort-up" d="M8 2 13 7H3Z"></path>
+                      <path class="sort-down" d="m3 9 10 0-5 5Z"></path>
+                    </svg>
+                  </button>
+                </th>
+              </tr>
+            </thead>
+            <tbody id="explore-table-body"></tbody>
+          </table>
+        </div>
+      </section>
       <p class="note">Map markers show each matching city's median latitude and longitude; hover or tap to see its name. Select a marker to filter to that city, and select it again or reset to clear the city filter. Choosing a campus area zooms in on its matching cities.</p>
       <div id="explore-map" role="application" aria-label="Interactive map of filtered home sales by city"></div>
       <p id="explore-map-message" class="note" aria-live="polite" hidden></p>
@@ -464,6 +681,19 @@
       </div>
       <p id="q10-answer" class="answer" aria-live="polite"></p>
       <div id="q10-chart" class="chart" role="img" aria-label="Histogram of miles to campus for matching sales with the median marked"></div>
+    </section>
+    <section class="question" aria-labelledby="methods-title">
+      <p class="q-label">Methods</p>
+      <h2 id="methods-title">Data and methods</h2>
+      <ul>
+        <li>Unless a question says otherwise, valid sale prices are $10,000–$5,000,000 inclusive. Q2 uses all rows, Q3 shows both all-row and valid-price rankings, and Q9 counts all rows with a recorded sale date.</li>
+        <li>Days on market is the number of days from <code>list_date</code> to <code>contract_date</code>; rows missing either date are excluded from days-on-market calculations.</li>
+        <li>Blank basement and fireplace values are Unknown, not No. Price per square foot uses only rows with <code>living_area_sqft</code> greater than zero.</li>
+        <li>Each sale row is kept, including rows that share an address. <code>listing_id</code> identifies a row; addresses are not unique.</li>
+        <li>Chart types: Q1 bar, Q2 dumbbell, Q3 slope, Q4 diverging bar, Q5–Q8 bar, Q9 column, and Q10 histogram.</li>
+      </ul>
+      <p>Dataset citation (from the <a href="docs/data_description_sheet.md">data description sheet</a>):</p>
+      <blockquote>College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</blockquote>
     </section>
   </main>
 
