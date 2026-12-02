@@ -4,12 +4,12 @@
   var MIN_VALID_PRICE = 10_000;
   var MAX_VALID_PRICE = 5_000_000;
   var colors = {
-    light: { text: "#17212b", muted: "#566575", grid: "#dfe5ec", surface: "#ffffff", bar: "#52789b" },
-    dark: { text: "#edf3f8", muted: "#b2c0cc", grid: "#344452", surface: "#18232d", bar: "#779bbd" }
+    light: { text: "#2B211C", muted: "#6E6259", grid: "#E5D8C7", surface: "#FBF7F0", bar: "#7A1F2B" },
+    dark: { text: "#F1E7D8", muted: "#C2B3A4", grid: "#493A32", surface: "#2A211C", bar: "#D7838C" }
   };
-  var accent = { light: "#bd5700", dark: "#ffad5c" };
-  var positive = { light: "#176f65", dark: "#62cbbb" };
-  var negative = { light: "#bb3e48", dark: "#ff8585" };
+  var accent = { light: "#B5552E", dark: "#E3B45C" };
+  var positive = { light: "#6B7A4B", dark: "#A6B981" };
+  var negative = { light: "#6B7A4B", dark: "#A6B981" };
   var money = new Intl.NumberFormat("en-US", {
     style: "currency", currency: "USD", maximumFractionDigits: 0
   });
@@ -195,7 +195,7 @@
       height: height,
       paper_bgcolor: "rgba(0,0,0,0)",
       plot_bgcolor: "rgba(0,0,0,0)",
-      font: { color: theme.text, family: "system-ui, sans-serif", size: 12 },
+      font: { color: theme.text, family: '"Source Serif 4", Georgia, serif', size: 13 },
       margin: margin || { l: 220, r: 38, t: 24, b: 55 },
       xaxis: { gridcolor: theme.grid, zerolinecolor: theme.grid, automargin: true },
       yaxis: { gridcolor: theme.grid, zerolinecolor: theme.grid, automargin: true },

@@ -6,52 +6,61 @@
   <meta name="color-scheme" content="light dark">
   <title>College-town home sales | Q1–Q10</title>
   <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600;8..60,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     :root {
       color-scheme: light;
-      --page: #f5f7fa;
-      --surface: #fff;
-      --text: #17212b;
-      --muted: #566575;
-      --line: #d7dee7;
-      --accent: #bd5700;
-      --positive: #176f65;
-      --negative: #bb3e48;
-      --bar: #52789b;
-      --grid: #dfe5ec;
+      --page: #F6EFE3;
+      --surface: #FBF7F0;
+      --text: #2B211C;
+      --muted: #6E6259;
+      --line: #D8C8B2;
+      --accent: #7A1F2B;
+      --accent-secondary: #B5552E;
+      --positive: #6B7A4B;
+      --negative: #B5552E;
+      --bar: #7A1F2B;
+      --grid: #E5D8C7;
+      --body-font: "Source Serif 4", Georgia, serif;
+      --heading-font: "Playfair Display", Georgia, serif;
     }
     html[data-theme="dark"] {
       color-scheme: dark;
-      --page: #101820;
-      --surface: #18232d;
-      --text: #edf3f8;
-      --muted: #b2c0cc;
-      --line: #344452;
-      --accent: #ffad5c;
-      --positive: #62cbbb;
-      --negative: #ff8585;
-      --bar: #779bbd;
-      --grid: #344452;
+      --page: #1F1814;
+      --surface: #2A211C;
+      --text: #F1E7D8;
+      --muted: #C2B3A4;
+      --line: #514238;
+      --accent: #D7838C;
+      --accent-secondary: #E08A5F;
+      --positive: #A6B981;
+      --negative: #E08A5F;
+      --bar: #D7838C;
+      --grid: #493A32;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       background: var(--page);
       color: var(--text);
-      font: 16px/1.6 system-ui, sans-serif;
+      font: 16px/1.65 var(--body-font);
     }
     .wrap { width: min(76rem, calc(100% - 2rem)); margin: 0 auto; }
     header { padding: 2rem 0 1.5rem; border-bottom: 1px solid var(--line); }
     .topline { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-    h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.1; letter-spacing: -0.04em; }
+    h1, h2, h3, h4 { font-family: var(--heading-font); font-weight: 700; }
+    h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.1; letter-spacing: -0.035em; }
     h2 { margin: 0; font-size: 1.4rem; line-height: 1.3; }
+    h3 { margin: 0 0 0.35rem; font-size: 1.15rem; line-height: 1.35; }
     p { margin: 0.75rem 0; }
-    .eyebrow { color: var(--accent); font-weight: 750; letter-spacing: 0.08em; text-transform: uppercase; }
+    .eyebrow { color: var(--accent); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
     .intro { max-width: 54rem; color: var(--muted); font-size: 1.08rem; }
     button {
       border: 1px solid var(--line);
-      border-radius: 0.6rem;
+      border-radius: 0.2rem;
       padding: 0.6rem 0.9rem;
       background: var(--surface);
       color: var(--text);
@@ -59,14 +68,15 @@
       font-weight: 650;
       cursor: pointer;
     }
+    button:hover { border-color: var(--accent); }
     button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
     .rules {
       margin: 1.25rem 0 0;
       padding: 0.85rem 1rem;
-      border-left: 4px solid var(--accent);
+      border-left: 4px solid var(--accent-secondary);
       background: var(--surface);
       color: var(--muted);
-      border-radius: 0.25rem;
+      border-radius: 0;
     }
     .status { padding: 1rem 0; color: var(--muted); }
     .status.error { color: var(--negative); }
@@ -76,9 +86,10 @@
       padding: clamp(1rem, 3vw, 1.6rem);
       background: var(--surface);
       border: 1px solid var(--line);
-      border-radius: 0.9rem;
+      border-radius: 0.2rem;
+      box-shadow: 0 2px 8px rgb(64 42 27 / 4%);
     }
-    .q-label { margin-bottom: 0.3rem; color: var(--accent); font-weight: 800; }
+    .q-label { margin-bottom: 0.3rem; color: var(--accent-secondary); font-family: var(--heading-font); font-size: 0.95rem; font-style: italic; font-weight: 700; }
     .answer { max-width: 68rem; margin: 0.65rem 0 0.25rem; }
     .controls {
       display: grid;
@@ -92,7 +103,7 @@
       width: 100%;
       min-width: 0;
       border: 1px solid var(--line);
-      border-radius: 0.5rem;
+      border-radius: 0.2rem;
       padding: 0.6rem 0.7rem;
       background: var(--surface);
       color: var(--text);
@@ -117,7 +128,7 @@
       min-width: 0;
       padding: 0.8rem;
       border: 1px solid var(--line);
-      border-radius: 0.65rem;
+      border-radius: 0.2rem;
       background: var(--page);
     }
     .metric-label { margin: 0; color: var(--muted); font-size: 0.9rem; font-weight: 650; }
@@ -130,7 +141,7 @@
       min-width: 0;
       padding: 0.85rem;
       border: 1px solid var(--line);
-      border-radius: 0.65rem;
+      border-radius: 0.2rem;
       overflow-wrap: anywhere;
     }
     .compare-place h4 { min-height: 2.6em; margin: 0 0 0.5rem; font-size: 1.05rem; }
@@ -148,7 +159,7 @@
       overflow-x: auto;
       overscroll-behavior-x: contain;
       border: 1px solid var(--line);
-      border-radius: 0.65rem;
+      border-radius: 0.2rem;
       -webkit-overflow-scrolling: touch;
     }
     .explore-table-scroll:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
