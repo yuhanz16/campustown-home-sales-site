@@ -113,7 +113,11 @@
       outline: 3px solid var(--accent);
       outline-offset: 2px;
     }
-    .explore-controls { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+    .explore-controls { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .explore-ranges { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem 2rem; }
+    @media (max-width: 900px) {
+      .explore-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
     .explore-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; margin: 0.75rem 0; }
     .filter-count { font-weight: 700; }
     .filter-message { color: var(--negative); font-weight: 650; }
@@ -277,7 +281,7 @@
       .compare-grid { gap: 0.5rem; }
       .compare-place { padding: 0.6rem; }
       #explore-map { height: 22rem; }
-      .explore-controls { grid-template-columns: minmax(0, 1fr); }
+      .explore-controls, .explore-ranges { grid-template-columns: minmax(0, 1fr); }
     }
     @media (min-width: 561px) and (max-width: 1100px) {
       .explore-table { width: 100%; min-width: 0; table-layout: fixed; }
@@ -394,7 +398,7 @@
       .filter-panel > summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
       .filter-summary { margin-left: auto; margin-right: 0.8rem; color: var(--muted); font-family: var(--body-font); font-size: 0.85rem; font-weight: 400; }
       .filter-panel[open] { padding-bottom: 0.4rem; }
-      .filter-panel > .controls, .filter-panel > .explore-actions { padding: 0 0.9rem; }
+      .filter-panel > .controls, .filter-panel > .explore-actions, .filter-panel > .explore-copy-note { padding: 0 0.9rem; }
       .question { padding: 1.8rem 0; }
       .masthead { padding: 1rem 0 0.9rem; }
       .contents-inner { gap: 1.1rem; }
@@ -492,6 +496,26 @@
           <label for="explore-price-max">Maximum sale price ($)</label>
           <input id="explore-price-max" type="number" step="any" value="5000000">
         </div>
+        <div class="control">
+          <label for="explore-basement">Basement</label>
+          <select id="explore-basement">
+            <option value="any">Any</option>
+            <option value="1">Yes</option>
+            <option value="0">No</option>
+            <option value="unknown">Unknown</option>
+          </select>
+        </div>
+        <div class="control">
+          <label for="explore-fireplace">Fireplace</label>
+          <select id="explore-fireplace">
+            <option value="any">Any</option>
+            <option value="1">Yes</option>
+            <option value="0">No</option>
+            <option value="unknown">Unknown</option>
+          </select>
+        </div>
+      </div>
+      <div class="controls explore-ranges">
         <div class="range-field">
           <div class="range-heading"><label for="explore-miles-min-number">Distance from campus (miles)</label></div>
           <div class="range-sliders" id="explore-miles-slider">
@@ -500,11 +524,11 @@
           </div>
           <div class="range-numbers">
             <div class="control">
-              <label for="explore-miles-min-number">Minimum</label>
+              <label for="explore-miles-min-number">From</label>
               <input id="explore-miles-min-number" type="number" step="0.1">
             </div>
             <div class="control">
-              <label for="explore-miles-max-number">Maximum</label>
+              <label for="explore-miles-max-number">To</label>
               <input id="explore-miles-max-number" type="number" step="0.1">
             </div>
           </div>
@@ -526,30 +550,13 @@
             </div>
           </div>
         </div>
-        <div class="control">
-          <label for="explore-basement">Basement</label>
-          <select id="explore-basement">
-            <option value="any">Any</option>
-            <option value="1">Yes</option>
-            <option value="0">No</option>
-            <option value="unknown">Unknown</option>
-          </select>
-        </div>
-        <div class="control">
-          <label for="explore-fireplace">Fireplace</label>
-          <select id="explore-fireplace">
-            <option value="any">Any</option>
-            <option value="1">Yes</option>
-            <option value="0">No</option>
-            <option value="unknown">Unknown</option>
-          </select>
-        </div>
       </div>
       <div class="explore-actions">
         <button id="explore-reset" type="button">Reset filters</button>
         <button id="explore-copy" class="button-primary" type="button">Copy link to this view</button>
         <span id="explore-copy-status" class="copy-status" role="status" aria-live="polite"></span>
       </div>
+      <p class="note explore-copy-note">The copied link keeps every filter above, so anyone who opens it sees these same results.</p>
       </details>
       <p id="explore-match-count" class="filter-count" aria-live="polite"></p>
       <p id="explore-message" class="filter-message" aria-live="polite" hidden></p>
@@ -846,7 +853,7 @@
         <h3 id="insights-p1-title">P1 — Missing dates and days on market</h3>
         <p id="insights-p1-summary" class="answer" aria-live="polite"></p>
         <p class="note">Valid-price sales only. The correct median uses rows with both dates; the incorrect comparison includes missing dates as zero days. The chart is sorted by the difference between those medians.</p>
-        <p class="note">Orange marks the city with the largest gap; green diamonds show correct medians.</p>
+        <p class="note">Circles show the wrong medians (blanks counted as zero), olive diamonds show the correct medians, and the highlighted diamond marks the city with the largest gap.</p>
         <div id="insights-p1-chart" class="chart" role="img" aria-label="Before and after chart comparing correct and zero-imputed median days on market by city, with missing-date share"></div>
       </section>
       <section class="explore-subsection" aria-labelledby="insights-agent-title">
