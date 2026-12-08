@@ -183,3 +183,9 @@ From here on, my default way of working was: I sent the prompt to the GitHub Cop
 - **Asked:** "Merged, do README"
 - **Agent produced:** A README written for people visiting the site: the live link, the ten questions, a few findings, how to use Explore and shared links, the calculation rules, how the site was built, how to run it locally, and what each file is.
 - **Checked or changed:** I read it before merging. The findings it quotes were checked against the separate calculation.
+
+## 2026-12-07: Range filters side by side, and Insights checked against the rubric (Claude Code, PR #18)
+
+- **Asked:** "这一页两个slicer能不能并排？现在看着怪怪的；然后这个copylink 什么意思。别的你最后再根据评分标准逐个检查一下" (Can the two sliders sit side by side? What does Copy link mean? Then check everything against the grading criteria.) Then: "Prefer the agent" and "p1也详细一点" (make P1 more detailed too).
+- **Agent produced:** The two range filters in their own side-by-side row with From/To labels, a line explaining the copied link, and an updated P1 chart note. The rubric check found that P2 did not compare the agent with a Jupyter notebook or say which I prefer, and that P1 was short. Claude drafted a Jupyter paragraph from my answer and two P1 paragraphs (the problem, and how the site handles it).
+- **Checked or changed:** Checked at 1400px and 375px with no console errors; the P1 ranking numbers (15 of 18 cities change rank; Iowa City 23.5 → 3 days; Pittsboro 38 → 4 days) were recomputed in pandas. I read and approved the new P1 and P2 text.
