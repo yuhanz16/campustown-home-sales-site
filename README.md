@@ -81,6 +81,7 @@ Then open http://localhost:8000. An internet connection is needed for the chart,
 | `docs/data_description_sheet.md` | Column definitions and known data problems |
 | `AGENTS.md` | Instructions given to the coding agents |
 | `AGENT_LOG.md` | A log of prompts, results, and fixes |
+| `docs/claude-code-session.md` | The Claude Code conversation for the later rounds (PRs #12–#18) |
 | `scripts/make_city_median_prices.py`, `data/city_median_sale_prices.csv` | Left over from Part 1; the current site does not use them |
 
 ## Data citation

@@ -32,7 +32,7 @@ Copy this outline for each entry:
 
 # Part 2
 
-From here on, my default way of working was: I sent the prompt to the GitHub Copilot cloud agent (Copilot Auto), Copilot opened a pull request, and before merging I had Claude check it. Claude compared the numbers against a separate pandas calculation and opened the page in a real browser at phone and desktop width. For most rounds I asked Claude to draft the prompt from what I wanted and what the last check found, and then sent it myself; each entry says so. The full prompts are quoted below and also appear in the Copilot sessions. When my Copilot quota ran out, I switched to Claude Code for the last rounds.
+From here on, my default way of working was: I sent the prompt to the GitHub Copilot cloud agent (Copilot Auto), Copilot opened a pull request, and before merging I had Claude check it. Claude compared the numbers against a separate pandas calculation and opened the page in a real browser at phone and desktop width. For most rounds I asked Claude to draft the prompt from what I wanted and what the last check found, and then sent it myself; each entry says so. The full prompts are quoted below and also appear in the Copilot sessions. When my Copilot quota ran out, I switched to Claude Code for the last rounds. The full Claude Code conversation for those rounds is in [`docs/claude-code-session.md`](docs/claude-code-session.md).
 
 ## 2026-12-01: Q1–Q6 with charts (GitHub Copilot, PR #3)
 
